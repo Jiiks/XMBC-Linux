@@ -11,7 +11,7 @@ use std::{hash::Hash, hash::Hasher, sync::Arc};
 use iced::Alignment;
 use iced::futures::prelude::sink::SinkExt;
 use iced::futures::prelude::stream::StreamExt;
-use iced::widget::scrollable;
+use iced::widget::{responsive, scrollable};
 use iced::{
     Element, Length, Subscription, Task, Theme,
     futures::{channel::mpsc, prelude::Stream},
@@ -77,7 +77,7 @@ fn pop_test_windows() -> Vec<XmbclWindow> {
     for i in 1..=30 {
         res.push(XmbclWindow {
             window: i,
-            title: format!("Test Window {}", i),
+            title: format!("Long TitleLong TitleLong TitleLong TitleLong TitleLong TitleLong TitleLong TitleLong Title {}", i),
             instance: format!("test_instance_{}", i),
             class: format!("test_class_{}", i),
         });
@@ -169,10 +169,8 @@ impl App {
     }
 
     pub fn view(&self) -> Element<'_, UiMessage> {
-        //let mut right_pane = container();
-
         let right_pane = match self.right_pane {
-            RightPaneView::Layers => {
+            RightPaneView::Layers => responsive(|_size| {
                 if let Some(sp) = self.state.selected_ui_profile() {
                     self.views.layers_view.view(&sp.layer)
                 } else {
@@ -184,22 +182,42 @@ impl App {
                     )
                     .into()
                 }
-            }
+            }),
 
-            RightPaneView::NewProfile => {
-                let col_process = Length::FillPortion(2);
-                let col_class = Length::FillPortion(2);
-                let col_title = Length::FillPortion(4);
-                let col_action = Length::Fixed(80.0);
+            RightPaneView::NewProfile => responsive(|size| {
+                let spacing = 20.0;
+                let padding = [1, 10];
+
+                let col_process = Length::Fixed(100.0);
+                let col_id = Length::Fixed(50.0);
+                let col_instance = Length::Fixed(100.0);
+                let col_class = Length::Fixed(100.0);
+
+                let fixed_used = (100.0 * 3.0 + 50.0)
+                    + spacing * 4.0
+                    + padding[0] as f32 * 2.0
+                    + padding[1] as f32 * 2.0;
+                let w_title = (size.width - fixed_used).max(300.0);
+                let col_title = Length::Fixed(w_title);
+
                 let table_header = container(
                     row![
-                        text("Process Name").width(col_process),
-                        text("Window Class").width(col_class),
-                        text("Window Title").width(col_title),
-                        text("").width(col_action),
+                        text("Process Name")
+                            .wrapping(text::Wrapping::None)
+                            .width(col_process),
+                        text("ID").wrapping(text::Wrapping::None).width(col_id),
+                        text("Instance")
+                            .wrapping(text::Wrapping::None)
+                            .width(col_instance),
+                        text("Class")
+                            .wrapping(text::Wrapping::None)
+                            .width(col_class),
+                        text("Title")
+                            .wrapping(text::Wrapping::None)
+                            .width(col_title),
                     ]
-                    .spacing(10)
-                    .padding([8, 12])
+                    .spacing(spacing)
+                    .padding(padding)
                     .align_y(Alignment::Center),
                 )
                 .style(container::rounded_box);
@@ -210,15 +228,23 @@ impl App {
                     .fold(col![].spacing(4), |col, win| {
                         let row_item = container(
                             row![
-                                text(&win.window).width(col_process),
-                                text(&win.class).width(col_class),
-                                text(&win.title).width(col_title),
-                                button("Select") // TODO: This shouldn't even be here. The whole table is just for selecting.
-                                    .on_press(UiMessage::DebugConsumeEvent)
-                                    .width(col_action),
+                                text("Process Name")
+                                    .wrapping(text::Wrapping::None)
+                                    .width(col_process),
+                                text(&win.window)
+                                    .wrapping(text::Wrapping::None)
+                                    .width(col_id),
+                                text(&win.instance)
+                                    .wrapping(text::Wrapping::None)
+                                    .width(col_instance),
+                                text(&win.class)
+                                    .wrapping(text::Wrapping::None)
+                                    .width(col_class),
+                                container(text(&win.title).wrapping(text::Wrapping::None))
+                                    .width(col_title),
                             ]
-                            .spacing(10)
-                            .padding([6, 12])
+                            .spacing(spacing)
+                            .padding(padding)
                             .align_y(Alignment::Center),
                         );
 
@@ -237,21 +263,26 @@ impl App {
                             button("Refresh").on_press(UiMessage::GetWindows(true))
                         ]
                         .align_y(Alignment::Center),
-                        col![
+                        scrollable(col![
                             table_header,
                             SpacedRule::horizontal(2).spacing(4),
                             table_body,
-                        ]
+                        ])
+                        .direction(scrollable::Direction::Horizontal(
+                            scrollable::Scrollbar::default()
+                        ))
                         .spacing(4)
+                        .width(Length::Fill)
                         .height(Length::Fill)
                     ]
-                    .spacing(12)
-                    .padding(16),
+                    .width(Length::Fill)
+                    .spacing(2)
+                    .padding(2),
                 )
                 .width(Length::Fill)
                 .height(Length::Fill)
                 .into()
-            }
+            }),
         };
 
         let mid_row = row![
