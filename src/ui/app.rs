@@ -141,11 +141,11 @@ impl App {
     }
 
     pub fn view(&self) -> Element<'_, UiMessage> {
-        let mut lv = row![];
+        let mut layers_view = row![];
         if let Some(sp) = self.state.selected_ui_profile() {
-            lv = lv.push(self.views.layers_view.view(&sp.layer));
+            layers_view = layers_view.push(self.views.layers_view.view(&sp.layer));
         } else {
-            lv = lv.push(
+            layers_view = layers_view.push(
                 text("No profile selected")
                     .width(Length::Fill)
                     .height(Length::Fill)
@@ -158,7 +158,7 @@ impl App {
                 .profiles_view
                 .view(&self.state.profiles, &self.focused_window),
             SpacedRule::vertical(2).spacing(4),
-            lv
+            layers_view
         ];
 
         container(col![

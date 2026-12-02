@@ -42,10 +42,17 @@ impl ProfilesView {
             profile_list = profile_list.push(pr);
         }
 
+        let buttons = row![
+            button("Add").on_press(UiMessage::DebugConsumeEvent),
+            space().width(5),
+            button("Remove").on_press(UiMessage::DebugConsumeEvent),
+        ];
+
         let content = column![
             scrollable(profile_list)
                 .height(Length::Fill)
-                .width(Length::Fill)
+                .width(Length::Fill),
+            buttons
         ];
 
         container(content).into()
