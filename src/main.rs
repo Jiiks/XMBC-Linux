@@ -74,6 +74,7 @@ fn main() -> iced::Result {
                     let windows = backend.list_windows(refresh);
                     let _ = tx_be.unbounded_send(BackendEvent::WindowsLoaded(windows.unwrap()));
                 }
+                //TODO: Save an actual config file instead of just the ui state.
                 UiCommand::Save(uistate) => {
                     let config = PrettyConfig::default();
 
