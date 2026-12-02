@@ -164,6 +164,9 @@ impl App {
             UiMessage::ShowNewProfileDialog => {
                 self.right_pane = RightPaneView::NewProfile;
             }
+            UiMessage::NewProfileView(msg) => {
+                self.views.new_profile_view.update(msg, &mut self.state);
+            }
         }
 
         Task::none()

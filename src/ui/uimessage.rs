@@ -24,6 +24,11 @@ pub enum LayersViewMessage {
 }
 
 #[derive(Debug, Clone)]
+pub enum NewProfileViewMessage {
+    SelectProcess(usize),
+}
+
+#[derive(Debug, Clone)]
 pub enum UiMessage {
     Loading,
     Loaded,
@@ -34,6 +39,7 @@ pub enum UiMessage {
     DebugConsumeEvent,
     ProfileList(ProfilesViewMessage),
     LayersView(LayersViewMessage),
+    NewProfileView(NewProfileViewMessage),
     ShowNewProfileDialog,
     Save,
 }

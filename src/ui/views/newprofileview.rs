@@ -7,23 +7,29 @@
  */
 
 use iced::{
-    Alignment, Element, Length, Size,
+    Alignment, Element, Length, Size, Theme,
     widget::{button, column as col, container, row, scrollable, space, text, text_input},
 };
 
 use crate::{
     backend::XmbclWindow,
-    ui::{SpacedRule, uimessage::UiMessage},
+    ui::{
+        SpacedRule, UiState,
+        uimessage::{NewProfileViewMessage, UiMessage},
+        views::profilesview::StyleSelectableRow,
+    },
 };
 
 pub struct NewProfileView {
     name: String,
+    selected: usize,
 }
 
 impl Default for NewProfileView {
     fn default() -> Self {
         Self {
             name: "New Profile".to_string(),
+            selected: 0,
         }
     }
 }
@@ -62,31 +68,49 @@ impl NewProfileView {
         )
         .style(container::rounded_box);
 
-        let window_rows = windows.iter().fold(col![].spacing(4), |col, win| {
-            let row_item = container(
-                row![
-                    text("Process Name")
-                        .wrapping(text::Wrapping::None)
-                        .width(COL_PROCESS),
-                    text(win.window)
-                        .wrapping(text::Wrapping::None)
-                        .width(COL_ID),
-                    text(&win.instance)
-                        .wrapping(text::Wrapping::None)
-                        .width(COL_INSTANCE),
-                    text(&win.class)
-                        .wrapping(text::Wrapping::None)
-                        .width(COL_CLASS),
-                    container(text(&win.title).wrapping(text::Wrapping::None))
-                        .width((size.width - FIXED_USE).max(300.0)),
-                ]
-                .spacing(SPACING)
-                .padding(PADDING)
-                .align_y(Alignment::Center),
-            );
+        let window_rows =
+            windows
+                .iter()
+                .enumerate()
+                .fold(col![].spacing(4), |col, (index, win)| {
+                    let selectable_row = StyleSelectableRow {
+                        selected: index == self.selected,
+                    };
 
-            col.push(row_item)
-        });
+                    let row_item = container(
+                        row![
+                            text("Process Name")
+                                .wrapping(text::Wrapping::None)
+                                .width(COL_PROCESS),
+                            text(win.window)
+                                .wrapping(text::Wrapping::None)
+                                .width(COL_ID),
+                            text(&win.instance)
+                                .wrapping(text::Wrapping::None)
+                                .width(COL_INSTANCE),
+                            text(&win.class)
+                                .wrapping(text::Wrapping::None)
+                                .width(COL_CLASS),
+                            container(text(&win.title).wrapping(text::Wrapping::None))
+                                .width((size.width - FIXED_USE).max(300.0)),
+                        ]
+                        .spacing(SPACING)
+                        .padding(PADDING)
+                        .align_y(Alignment::Center),
+                    );
+
+                    let fake_btn = button(row_item)
+                        .style(move |theme: &Theme, status: button::Status| {
+                            selectable_row.style(theme, status)
+                        })
+                        .width(Length::Fill)
+                        .padding(3)
+                        .on_press(UiMessage::NewProfileView(
+                            NewProfileViewMessage::SelectProcess(index),
+                        ));
+
+                    col.push(fake_btn)
+                });
 
         let table_body = scrollable(window_rows)
             .width(Length::Fill)
@@ -138,5 +162,18 @@ impl NewProfileView {
         .width(Length::Fill)
         .height(Length::Fill)
         .into()
+    }
+
+    pub fn update(
+        &mut self,
+        msg: NewProfileViewMessage,
+        _state: &mut UiState,
+    ) -> iced::Task<UiMessage> {
+        match msg {
+            NewProfileViewMessage::SelectProcess(index) => {
+                self.selected = index;
+            }
+        }
+        iced::Task::none()
     }
 }
