@@ -1,0 +1,53 @@
+/*
+ * ====================================================================
+ * XMBCL - https://github.com/Jiiks/XMBC-Linux
+ * Copyright (c) 2026-present Alexei Stukov - https://github.com/Jiiks
+ * MIT License
+ * ====================================================================
+ */
+
+use iced::widget::combo_box;
+use serde::{Deserialize, Serialize};
+
+use crate::{Rebind, Remap, ui::RebindCombo};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Layer {
+    pub name: String,
+    #[serde(skip)]
+    pub rebind_combo_box: combo_box::State<Rebind>, // This is not even used but I think it's needed for the future
+    pub rebinds: Vec<RebindCombo>,
+    pub remaps: Vec<Remap>,
+}
+
+impl Default for Layer {
+    fn default() -> Self {
+        Self {
+            name: "Default Layer".into(),
+            rebind_combo_box: combo_box::State::new(vec![
+                Rebind::LeftClick,
+                Rebind::RightClick,
+                Rebind::MiddleClick,
+                Rebind::ClickButton4,
+                Rebind::ClickButton5,
+                Rebind::MouseWheelTiltLeft,
+                Rebind::MouseWheelTiltRight,
+                Rebind::MouseWheelUp,
+                Rebind::MouseWheelDown,
+                Rebind::DoubleClick,
+            ]),
+            rebinds: vec![
+                RebindCombo::new(),
+                RebindCombo::new(),
+                RebindCombo::new(),
+                RebindCombo::new(),
+                RebindCombo::new(),
+                RebindCombo::new(),
+                RebindCombo::new(),
+                RebindCombo::new(),
+                RebindCombo::new(),
+            ],
+            remaps: vec![],
+        }
+    }
+}

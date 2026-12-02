@@ -1,0 +1,41 @@
+/*
+ * ====================================================================
+ * XMBCL - https://github.com/Jiiks/XMBC-Linux
+ * Copyright (c) 2026-present Alexei Stukov - https://github.com/Jiiks
+ * MIT License
+ * ====================================================================
+ */
+
+use iced::Theme;
+use serde::{Deserialize, Serialize};
+
+use crate::Profile;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UiState {
+    #[serde(with = "crate::serde_theme")]
+    pub current_theme: Option<Theme>,
+    pub selected_profile_index: usize,
+    pub profiles: Vec<Profile>,
+    pub device_name: Option<String>,
+}
+
+impl UiState {
+    pub fn select_profile(&mut self, index: usize) {
+        self.selected_profile_index = index;
+    }
+
+    pub fn profile_by_index_mut(&mut self, index: usize) -> Option<&mut Profile> {
+        self.profiles.get_mut(index)
+    }
+    pub fn selected_ui_profile(&self) -> Option<&Profile> {
+        self.profiles.get(self.selected_profile_index)
+    }
+    pub fn selected_ui_profile_mut(&mut self) -> Option<&mut Profile> {
+        self.profiles.get_mut(self.selected_profile_index)
+    }
+    #[allow(unused)]
+    pub fn ui_profile_by_index_mut(&mut self, index: usize) -> Option<&mut Profile> {
+        self.profiles.get_mut(index)
+    }
+}

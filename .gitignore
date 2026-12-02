@@ -1,0 +1,13 @@
+/target/
+debug/
+**/*.rs.bk
+*.pdb
+rustc-ice-*.txt
+**/mutants.out*/
+.env
+.env.*
+.idea/
+.vscode/
+.DS_Store
+state.ron
+*.old

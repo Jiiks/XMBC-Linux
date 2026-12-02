@@ -1,0 +1,256 @@
+/*
+ * ====================================================================
+ * XMBCL - https://github.com/Jiiks/XMBC-Linux
+ * Copyright (c) 2026-present Alexei Stukov - https://github.com/Jiiks
+ * MIT License
+ * ====================================================================
+ */
+
+use crate::{
+    BackendEvent,
+    backend::{TBackEnd, TWindowing, XmbclWindow, linux::x11::windowing::Windowing},
+};
+use delegate::delegate;
+use evdev::{AttributeSet, Device, EventType, KeyCode, RelativeAxisCode, uinput::VirtualDevice};
+use iced::futures::channel::mpsc::UnboundedSender;
+use libudev::{Context, Enumerator};
+use std::sync::Mutex;
+use std::{error::Error, fmt, fs::OpenOptions, os::unix::prelude::OwnedFd, sync::Arc};
+
+mod windowing;
+
+#[derive(Debug)]
+pub enum DeviceError {
+    NotFound,
+}
+
+impl fmt::Display for DeviceError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            DeviceError::NotFound => write!(f, "No matching device found"),
+        }
+    }
+}
+impl Error for DeviceError {}
+
+#[allow(unused)]
+pub struct BackEnd {
+    mouse: Device,
+    vkbd: VirtualDevice,
+    vmou: VirtualDevice,
+    windowing: Windowing,
+    tx: UnboundedSender<BackendEvent>,
+}
+
+impl BackEnd {
+    pub fn new(tx: UnboundedSender<BackendEvent>) -> anyhow::Result<Self> {
+        let mut s = Self {
+            mouse: get_physical_mouse()?,
+            vkbd: create_vkbd()?,
+            vmou: create_vmou()?,
+            windowing: windowing::Windowing::new()?,
+            tx: tx.clone(),
+        };
+
+        s.windowing.on_window_focus_changed(move |window| {
+            println!("Focus Changed? {window:?}");
+            let _ = tx.unbounded_send(BackendEvent::WindowFocusChanged(window));
+        });
+
+        vprintln!("Mouse: {}, VKBD: {:?}, VMOU: {:?}", s.mouse, s.vkbd, s.vmou);
+
+        Ok(s)
+    }
+
+    pub fn grab_mouse(&mut self) {
+        if !self.mouse.is_grabbed() {
+            let _ = self.mouse.grab();
+        }
+    }
+
+    pub fn release_mouse(&mut self) {
+        if self.mouse.is_grabbed() {
+            let _ = self.mouse.ungrab();
+        }
+    }
+}
+
+impl TBackEnd for BackEnd {
+    fn mouse_click(&mut self, key: crate::backend::Key) {
+        println!("MOUSE CLICK {key:?}");
+    }
+
+    fn process_inputs<F>(&mut self, is_remapped: F) -> anyhow::Result<()>
+    where
+        F: Fn(crate::backend::Trigger, i32) -> Option<crate::backend::Key>,
+    {
+        let _ = is_remapped(crate::backend::Trigger::WheelUp, 0);
+
+        Ok(())
+    }
+
+    fn list_windows(&mut self, refresh: bool) -> anyhow::Result<Vec<XmbclWindow>> {
+        Ok(self.windowing.list_windows(refresh))
+    }
+
+    fn get_device_name(&self) -> String {
+        self.mouse.name().unwrap_or("Unknown").into()
+    }
+
+    fn get_focused_window(&mut self) -> Option<XmbclWindow> {
+        self.windowing.get_active_window()
+    }
+}
+
+impl TBackEnd for Arc<Mutex<BackEnd>> {
+    delegate! {
+        to self.lock().unwrap() {
+            fn mouse_click(&mut self, key: crate::backend::Key);
+            fn get_device_name(&self) -> String;
+            fn list_windows(&mut self, refresh: bool) -> anyhow::Result<Vec<XmbclWindow>>;
+
+            fn process_inputs<F>(&mut self, is_remapped: F) -> anyhow::Result<()>
+            where
+                F: Fn(crate::backend::Trigger, i32) -> Option<crate::backend::Key>;
+            fn get_focused_window(&mut self) -> Option<XmbclWindow>;
+        }
+    }
+}
+
+impl Drop for BackEnd {
+    fn drop(&mut self) {
+        self.release_mouse();
+    }
+}
+
+fn create_vmou() -> anyhow::Result<VirtualDevice> {
+    let mut rel = AttributeSet::<RelativeAxisCode>::new();
+    let mut btns = AttributeSet::<KeyCode>::new();
+
+    rel.insert(RelativeAxisCode::REL_X);
+    rel.insert(RelativeAxisCode::REL_Y);
+    rel.insert(RelativeAxisCode::REL_WHEEL);
+
+    btns.insert(KeyCode::BTN_LEFT);
+    btns.insert(KeyCode::BTN_RIGHT);
+    btns.insert(KeyCode::BTN_MIDDLE);
+
+    Ok(VirtualDevice::builder()?
+        .name("xmbcl-vmou")
+        .with_relative_axes(&rel)?
+        .with_keys(&btns)?
+        .build()?)
+}
+
+fn create_vkbd() -> anyhow::Result<VirtualDevice> {
+    let mut keys = AttributeSet::<KeyCode>::new();
+    for code in 1..0x100 {
+        keys.insert(KeyCode::new(code));
+    }
+
+    Ok(VirtualDevice::builder()?
+        .name("xmbcl-vkbd")
+        .with_keys(&keys)?
+        .build()?)
+}
+
+fn is_mouse(device: &Device) -> bool {
+    let evts = device.supported_events();
+    if !evts.contains(EventType::RELATIVE) || !evts.contains(EventType::KEY) {
+        return false;
+    }
+
+    if let Some(sra) = device.supported_relative_axes() {
+        sra.contains(RelativeAxisCode::REL_X) && sra.contains(RelativeAxisCode::REL_Y)
+    } else {
+        false
+    }
+}
+
+fn get_physical_mouse() -> anyhow::Result<Device> {
+    println!("Getting mouse");
+    let ctx = Context::new()?;
+    let mut en = Enumerator::new(&ctx)?;
+    en.match_subsystem("input")?;
+
+    let mut ret: Option<Device> = None;
+
+    for device in en.scan_devices()? {
+        if device.property_value("ID_INPUT").is_none()
+            || device.property_value("ID_INPUT_MOUSE").is_none()
+        {
+            continue;
+        }
+
+        let Some(devpath) = device.devpath().and_then(|d| d.to_str()) else {
+            println!("Device has no path?");
+            continue;
+        };
+
+        let Some(syspath) = device.syspath().and_then(|d| d.to_str()) else {
+            println!("Device has no path?");
+            continue;
+        };
+
+        if devpath.contains("/sound/")
+            || devpath.contains("LNXSYSTM")
+            || devpath.contains("virtual")
+        {
+            continue;
+        }
+
+        if let Some(dev_node) = device.devnode() {
+            if let Some(fname) = dev_node.file_name().and_then(|n| n.to_str())
+                && !fname.starts_with("event")
+            {
+                continue;
+            }
+
+            /*
+                        let fd = OpenOptions::new()
+            .read(true)
+            .open(dev_node)?;
+
+                         */
+
+            let fd = OpenOptions::new()
+                .read(true)
+                //.custom_flags(libc::O_NONBLOCK)
+                .open(dev_node);
+
+            match fd {
+                Ok(fd) => {
+                    let owned_fd: OwnedFd = fd.into();
+                    let evdev = Device::from_fd(owned_fd);
+                    match evdev {
+                        Ok(device) => {
+                            if is_mouse(&device) {
+                                println!("Found Device [");
+                                println!("   Name: {}", device.name().unwrap_or("_NO_NAME_"));
+                                println!("   Path: {}", devpath);
+                                println!("   SysP: {}", syspath);
+                                println!("   Node: {:?}", dev_node);
+                                println!("]");
+                                ret = Some(device);
+                            } else {
+                                println!("Not a mouse {:?}", dev_node);
+                            }
+                        }
+                        Err(e) => {
+                            println!("Evdev error {:?} - {:?}", dev_node, e);
+                        }
+                    }
+                }
+                Err(e) => {
+                    println!("ERROR {}", e);
+                }
+            }
+        }
+    }
+
+    if let Some(r) = ret {
+        Ok(r)
+    } else {
+        Err(DeviceError::NotFound.into())
+    }
+}
