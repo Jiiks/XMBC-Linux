@@ -10,6 +10,7 @@ use iced::{
     Alignment, Element, Length, Size, Theme,
     widget::{button, column as col, container, row, scrollable, space, text, text_input},
 };
+use x11rb::protocol::ErrorKind::Name;
 
 use crate::{
     backend::XmbclWindow,
@@ -23,6 +24,7 @@ use crate::{
 pub struct NewProfileView {
     name: String,
     selected: usize,
+    selected_window: Option<XmbclWindow>,
 }
 
 impl Default for NewProfileView {
@@ -30,6 +32,7 @@ impl Default for NewProfileView {
         Self {
             name: "New Profile".to_string(),
             selected: 0,
+            selected_window: None,
         }
     }
 }
@@ -106,7 +109,7 @@ impl NewProfileView {
                         .width(Length::Fill)
                         .padding(3)
                         .on_press(UiMessage::NewProfileView(
-                            NewProfileViewMessage::SelectProcess(index),
+                            NewProfileViewMessage::SelectProcess(index, win.clone()),
                         ));
 
                     col.push(fake_btn)
@@ -146,12 +149,18 @@ impl NewProfileView {
                     .align_y(Alignment::Center),
                     row![
                         space().width(Length::Fill),
-                        button(text("OK").center())
-                            .width(100.0)
-                            .on_press(UiMessage::DebugConsumeEvent),
+                        button(text("OK").center()).width(100.0).on_press(
+                            UiMessage::CreateProfile(
+                                self.name.clone(),
+                                self.selected_window.clone()
+                            ) //UiMessage::NewProfileView(NewProfileViewMessage::CreateProfile(
+                              //    self.name.clone(),
+                              //    self.selected_window.clone(),
+                              //))
+                        ),
                         button(text("Cancel").center())
                             .width(100.0)
-                            .on_press(UiMessage::DebugConsumeEvent)
+                            .on_press(UiMessage::ShowNewProfileDialog(false)),
                     ]
                     .spacing(10)
                 ]
@@ -172,11 +181,15 @@ impl NewProfileView {
         _state: &mut UiState,
     ) -> iced::Task<UiMessage> {
         match msg {
-            NewProfileViewMessage::SelectProcess(index) => {
+            NewProfileViewMessage::SelectProcess(index, window) => {
                 self.selected = index;
+                self.selected_window = Some(window);
             }
             NewProfileViewMessage::ChangeProfileName(new_name) => {
                 self.name = new_name;
+            }
+            NewProfileViewMessage::CreateProfile(name, xmbcl_window) => {
+                //UiMessage::CreateProfile(name.clone(), xmbcl_window.unwrap());
             }
         }
         iced::Task::none()

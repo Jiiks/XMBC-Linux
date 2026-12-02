@@ -8,7 +8,7 @@
 
 use iced::Theme;
 
-use crate::{BackendEvent, Rebind};
+use crate::{BackendEvent, Rebind, backend::XmbclWindow};
 
 #[derive(Debug, Clone)]
 pub enum ProfilesViewMessage {
@@ -25,8 +25,9 @@ pub enum LayersViewMessage {
 
 #[derive(Debug, Clone)]
 pub enum NewProfileViewMessage {
-    SelectProcess(usize),
+    SelectProcess(usize, XmbclWindow),
     ChangeProfileName(String),
+    CreateProfile(String, Option<XmbclWindow>),
 }
 
 #[derive(Debug, Clone)]
@@ -41,6 +42,8 @@ pub enum UiMessage {
     ProfileList(ProfilesViewMessage),
     LayersView(LayersViewMessage),
     NewProfileView(NewProfileViewMessage),
-    ShowNewProfileDialog,
+    ShowNewProfileDialog(bool),
+    CreateProfile(String, Option<XmbclWindow>),
+    RemoveSelectedProfile,
     Save,
 }

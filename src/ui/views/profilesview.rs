@@ -21,31 +21,34 @@ use crate::{
 };
 
 #[derive(Default)]
-pub struct ProfilesView {
-    pub selected: usize,
-}
+pub struct ProfilesView {}
 
 impl ProfilesView {
     pub fn view<'a>(
         &self,
+        state: &UiState,
         profiles: &[Profile],
         active_window: &Option<XmbclWindow>,
     ) -> Element<'a, UiMessage> {
         let mut profile_list = Column::new().height(Length::Fill).width(Length::Fill);
-
         for (index, profile) in profiles.iter().enumerate() {
             let active = active_window
                 .as_ref()
                 .is_some_and(|aw| aw.class == profile.window_class);
 
-            let pr = self.profile_row(index, profile, active);
+            let pr = self.profile_row(
+                index,
+                profile,
+                active,
+                index == state.selected_profile_index,
+            );
             profile_list = profile_list.push(pr);
         }
 
         let buttons = row![
-            button("Add").on_press(UiMessage::ShowNewProfileDialog),
+            button("Add").on_press(UiMessage::ShowNewProfileDialog(true)),
             space().width(5),
-            button("Remove").on_press(UiMessage::DebugConsumeEvent),
+            button("Remove").on_press(UiMessage::RemoveSelectedProfile),
         ];
 
         let content = column![
@@ -63,7 +66,7 @@ impl ProfilesView {
         msg: ProfilesViewMessage,
         state: &mut UiState,
     ) -> iced::Task<UiMessage> {
-        println!("State {:?}", state.current_theme);
+        println!("ProfilesView update: {:?}", msg);
         match msg {
             ProfilesViewMessage::CheckboxToggle(index, value) => {
                 if let Some(profile) = state.profile_by_index_mut(index) {
@@ -71,8 +74,7 @@ impl ProfilesView {
                 }
             }
             ProfilesViewMessage::SelectProfile(index) => {
-                self.selected = index;
-                state.select_profile(self.selected);
+                state.select_profile(index);
             }
         }
         iced::Task::none()
@@ -83,10 +85,9 @@ impl ProfilesView {
         index: usize,
         profile: &Profile,
         active: bool,
+        selected: bool,
     ) -> Element<'a, UiMessage> {
-        let selectable_row = StyleSelectableRow {
-            selected: index == self.selected,
-        };
+        let selectable_row = StyleSelectableRow { selected };
 
         let profile_row = row![
             checkbox(profile.enabled).size(20).on_toggle(move |value| {

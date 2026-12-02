@@ -18,8 +18,10 @@ use iced::{
     widget::{button, column as col, container, row, text},
 };
 use tokio::sync::Mutex;
+use x11rb::protocol::ErrorKind::Name;
 
 use crate::backend::XmbclWindow;
+use crate::ui::uimessage::ProfilesViewMessage;
 use crate::ui::views::{LayersView, NewProfileView, ProfilesView};
 use crate::{
     BackendEvent, UiCommand,
@@ -161,11 +163,32 @@ impl App {
             UiMessage::LayersView(msg) => {
                 return self.views.layers_view.update(msg, &mut self.state);
             }
-            UiMessage::ShowNewProfileDialog => {
-                self.right_pane = RightPaneView::NewProfile;
+            UiMessage::ShowNewProfileDialog(show) => {
+                if show {
+                    self.right_pane = RightPaneView::NewProfile;
+                } else {
+                    self.right_pane = RightPaneView::Layers;
+                }
             }
             UiMessage::NewProfileView(msg) => {
                 return self.views.new_profile_view.update(msg, &mut self.state);
+            }
+            UiMessage::CreateProfile(name, xmbcl_window) => {
+                let Some(win) = xmbcl_window else {
+                    eprintln!("No window selected for profile: {}", name);
+                    return Task::none();
+                };
+                println!(
+                    "Creating profile in app with name: {} and window: {:?}",
+                    name, win
+                );
+
+                self.state.add_profile_for(name, win);
+                self.state.select_profile(self.state.profiles.len() - 1);
+                self.right_pane = RightPaneView::Layers;
+            }
+            UiMessage::RemoveSelectedProfile => {
+                self.state.remove_profile(self.state.selected_profile_index);
             }
         }
 
@@ -196,7 +219,7 @@ impl App {
         let mid_row = row![
             self.views
                 .profiles_view
-                .view(&self.state.profiles, &self.focused_window),
+                .view(&self.state, &self.state.profiles, &self.focused_window),
             SpacedRule::vertical(2).spacing(4),
             right_pane
         ];
