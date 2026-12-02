@@ -17,6 +17,7 @@ pub struct UiState {
     pub current_theme: Option<Theme>,
     pub selected_profile_index: usize,
     pub profiles: Vec<Profile>,
+    #[serde(skip)]
     pub device_name: Option<String>,
 }
 
