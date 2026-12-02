@@ -8,7 +8,7 @@
 
 use iced::{
     Alignment, Element, Length, Size,
-    widget::{button, column as col, container, row, scrollable, text},
+    widget::{button, column as col, container, row, scrollable, space, text, text_input},
 };
 
 use crate::{
@@ -16,7 +16,17 @@ use crate::{
     ui::{SpacedRule, uimessage::UiMessage},
 };
 
-pub struct NewProfileView {}
+pub struct NewProfileView {
+    name: String,
+}
+
+impl Default for NewProfileView {
+    fn default() -> Self {
+        Self {
+            name: "New Profile".to_string(),
+        }
+    }
+}
 
 const SPACING: f32 = 20.0;
 const PADDING: [u16; 2] = [1, 10];
@@ -100,10 +110,26 @@ impl NewProfileView {
                 .spacing(4)
                 .width(Length::Fill)
                 .height(Length::Fill),
-                row![
-                    button("Cancel").on_press(UiMessage::DebugConsumeEvent),
-                    button("Add").on_press(UiMessage::DebugConsumeEvent)
+                col![
+                    row![
+                        text("Profile Name").width(Length::Fixed(150.0)),
+                        text_input("Placeholder", &self.name).on_input(|_value| {
+                            UiMessage::DebugConsumeEvent // TODO: Implement message for this input
+                        })
+                    ]
+                    .align_y(Alignment::Center),
+                    row![
+                        space().width(Length::Fill),
+                        button(text("OK").center())
+                            .width(100.0)
+                            .on_press(UiMessage::DebugConsumeEvent),
+                        button(text("Cancel").center())
+                            .width(100.0)
+                            .on_press(UiMessage::DebugConsumeEvent)
+                    ]
+                    .spacing(10)
                 ]
+                .spacing(5)
             ]
             .width(Length::Fill)
             .spacing(2)

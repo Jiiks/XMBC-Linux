@@ -43,7 +43,7 @@ impl Default for Views {
         Self {
             menubar: MenuBar::new(),
             profiles_view: ProfilesView::default(),
-            new_profile_view: NewProfileView {},
+            new_profile_view: NewProfileView::default(),
             layers_view: LayersView {},
         }
     }
