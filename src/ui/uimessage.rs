@@ -34,5 +34,6 @@ pub enum UiMessage {
     DebugConsumeEvent,
     ProfileList(ProfilesViewMessage),
     LayersView(LayersViewMessage),
+    ShowNewProfileDialog,
     Save,
 }

@@ -43,7 +43,7 @@ impl ProfilesView {
         }
 
         let buttons = row![
-            button("Add").on_press(UiMessage::DebugConsumeEvent),
+            button("Add").on_press(UiMessage::ShowNewProfileDialog),
             space().width(5),
             button("Remove").on_press(UiMessage::DebugConsumeEvent),
         ];

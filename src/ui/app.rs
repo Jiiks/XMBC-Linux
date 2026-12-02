@@ -8,8 +8,10 @@
 
 use std::{hash::Hash, hash::Hasher, sync::Arc};
 
+use iced::border::right;
 use iced::futures::prelude::sink::SinkExt;
 use iced::futures::prelude::stream::StreamExt;
+use iced::widget::Container;
 use iced::{
     Element, Length, Subscription, Task, Theme,
     futures::{channel::mpsc, prelude::Stream},
@@ -54,6 +56,11 @@ impl Hash for RxHandle {
     }
 }
 
+enum RightPaneView {
+    Layers,
+    NewProfile,
+}
+
 pub struct App {
     state: UiState,
     views: Views,
@@ -61,6 +68,7 @@ pub struct App {
     tx: mpsc::UnboundedSender<UiCommand>,
     rx: RxHandle,
     focused_window: Option<XmbclWindow>,
+    right_pane: RightPaneView,
 }
 
 impl App {
@@ -77,6 +85,7 @@ impl App {
                 tx,
                 rx: RxHandle(Arc::new(Mutex::new(rx))),
                 focused_window: None,
+                right_pane: RightPaneView::Layers,
             },
             Self::load(),
         )
@@ -135,30 +144,43 @@ impl App {
             UiMessage::LayersView(msg) => {
                 return self.views.layers_view.update(msg, &mut self.state);
             }
+            UiMessage::ShowNewProfileDialog => {
+                self.right_pane = RightPaneView::NewProfile;
+            }
         }
 
         Task::none()
     }
 
     pub fn view(&self) -> Element<'_, UiMessage> {
-        let mut layers_view = row![];
-        if let Some(sp) = self.state.selected_ui_profile() {
-            layers_view = layers_view.push(self.views.layers_view.view(&sp.layer));
-        } else {
-            layers_view = layers_view.push(
-                text("No profile selected")
-                    .width(Length::Fill)
-                    .height(Length::Fill)
-                    .center(),
-            );
-        }
+        //let mut right_pane = container();
+
+        let right_pane = match self.right_pane {
+            RightPaneView::Layers => {
+                if let Some(sp) = self.state.selected_ui_profile() {
+                    self.views.layers_view.view(&sp.layer)
+                } else {
+                    container(
+                        text("No profile selected")
+                            .width(Length::Fill)
+                            .height(Length::Fill)
+                            .center(),
+                    )
+                    .into()
+                }
+            }
+            RightPaneView::NewProfile => container(text("New Profile Dialog").center())
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .into(),
+        };
 
         let mid_row = row![
             self.views
                 .profiles_view
                 .view(&self.state.profiles, &self.focused_window),
             SpacedRule::vertical(2).spacing(4),
-            layers_view
+            right_pane
         ];
 
         container(col![
