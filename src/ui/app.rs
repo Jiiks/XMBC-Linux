@@ -8,10 +8,10 @@
 
 use std::{hash::Hash, hash::Hasher, sync::Arc};
 
-use iced::border::right;
+use iced::Alignment;
 use iced::futures::prelude::sink::SinkExt;
 use iced::futures::prelude::stream::StreamExt;
-use iced::widget::Container;
+use iced::widget::scrollable;
 use iced::{
     Element, Length, Subscription, Task, Theme,
     futures::{channel::mpsc, prelude::Stream},
@@ -69,6 +69,21 @@ pub struct App {
     rx: RxHandle,
     focused_window: Option<XmbclWindow>,
     right_pane: RightPaneView,
+    test_windows: Vec<XmbclWindow>,
+}
+
+fn pop_test_windows() -> Vec<XmbclWindow> {
+    let mut res = vec![];
+    for i in 1..=30 {
+        res.push(XmbclWindow {
+            window: i,
+            title: format!("Test Window {}", i),
+            instance: format!("test_instance_{}", i),
+            class: format!("test_class_{}", i),
+        });
+    }
+
+    res
 }
 
 impl App {
@@ -86,6 +101,7 @@ impl App {
                 rx: RxHandle(Arc::new(Mutex::new(rx))),
                 focused_window: None,
                 right_pane: RightPaneView::Layers,
+                test_windows: pop_test_windows(),
             },
             Self::load(),
         )
@@ -169,10 +185,73 @@ impl App {
                     .into()
                 }
             }
-            RightPaneView::NewProfile => container(text("New Profile Dialog").center())
+
+            RightPaneView::NewProfile => {
+                let col_process = Length::FillPortion(2);
+                let col_class = Length::FillPortion(2);
+                let col_title = Length::FillPortion(4);
+                let col_action = Length::Fixed(80.0);
+                let table_header = container(
+                    row![
+                        text("Process Name").width(col_process),
+                        text("Window Class").width(col_class),
+                        text("Window Title").width(col_title),
+                        text("").width(col_action),
+                    ]
+                    .spacing(10)
+                    .padding([8, 12])
+                    .align_y(Alignment::Center),
+                )
+                .style(container::rounded_box);
+
+                let window_rows = self
+                    .test_windows
+                    .iter()
+                    .fold(col![].spacing(4), |col, win| {
+                        let row_item = container(
+                            row![
+                                text(&win.window).width(col_process),
+                                text(&win.class).width(col_class),
+                                text(&win.title).width(col_title),
+                                button("Select") // TODO: This shouldn't even be here. The whole table is just for selecting.
+                                    .on_press(UiMessage::DebugConsumeEvent)
+                                    .width(col_action),
+                            ]
+                            .spacing(10)
+                            .padding([6, 12])
+                            .align_y(Alignment::Center),
+                        );
+
+                        col.push(row_item)
+                    });
+
+                let table_body = scrollable(window_rows)
+                    .width(Length::Fill)
+                    .height(Length::Fill);
+
+                container(
+                    col![
+                        row![
+                            text("Select from the list of running applications:")
+                                .width(Length::Fill),
+                            button("Refresh").on_press(UiMessage::GetWindows(true))
+                        ]
+                        .align_y(Alignment::Center),
+                        col![
+                            table_header,
+                            SpacedRule::horizontal(2).spacing(4),
+                            table_body,
+                        ]
+                        .spacing(4)
+                        .height(Length::Fill)
+                    ]
+                    .spacing(12)
+                    .padding(16),
+                )
                 .width(Length::Fill)
                 .height(Length::Fill)
-                .into(),
+                .into()
+            }
         };
 
         let mid_row = row![
