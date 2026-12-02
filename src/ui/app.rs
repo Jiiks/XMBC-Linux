@@ -144,6 +144,13 @@ impl App {
         let mut lv = row![];
         if let Some(sp) = self.state.selected_ui_profile() {
             lv = lv.push(self.views.layers_view.view(&sp.layer));
+        } else {
+            lv = lv.push(
+                text("No profile selected")
+                    .width(Length::Fill)
+                    .height(Length::Fill)
+                    .center(),
+            );
         }
 
         let mid_row = row![
