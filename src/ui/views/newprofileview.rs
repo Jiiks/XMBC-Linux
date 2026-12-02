@@ -1,0 +1,116 @@
+/*
+ * ====================================================================
+ * XMBCL - https://github.com/Jiiks/XMBC-Linux
+ * Copyright (c) 2026-present Alexei Stukov - https://github.com/Jiiks
+ * MIT License
+ * ====================================================================
+ */
+
+use iced::{
+    Alignment, Element, Length, Size,
+    widget::{button, column as col, container, row, scrollable, text},
+};
+
+use crate::{
+    backend::XmbclWindow,
+    ui::{SpacedRule, uimessage::UiMessage},
+};
+
+pub struct NewProfileView {}
+
+const SPACING: f32 = 20.0;
+const PADDING: [u16; 2] = [1, 10];
+const COL_PROCESS: Length = Length::Fixed(100.0);
+const COL_ID: Length = Length::Fixed(50.0);
+const COL_INSTANCE: Length = Length::Fixed(100.0);
+const COL_CLASS: Length = Length::Fixed(100.0);
+
+const FIXED_USE: f32 =
+    (100.0 * 3.0 + 50.0) + SPACING * 4.0 + PADDING[0] as f32 * 2.0 + PADDING[1] as f32 * 2.0;
+
+impl NewProfileView {
+    pub fn view<'a>(&self, size: Size, windows: &'a [XmbclWindow]) -> Element<'a, UiMessage> {
+        let table_header = container(
+            row![
+                text("Process Name")
+                    .wrapping(text::Wrapping::None)
+                    .width(COL_PROCESS),
+                text("ID").wrapping(text::Wrapping::None).width(COL_ID),
+                text("Instance")
+                    .wrapping(text::Wrapping::None)
+                    .width(COL_INSTANCE),
+                text("Class")
+                    .wrapping(text::Wrapping::None)
+                    .width(COL_CLASS),
+                text("Title")
+                    .wrapping(text::Wrapping::None)
+                    .width((size.width - FIXED_USE).max(300.0)),
+            ]
+            .spacing(SPACING)
+            .padding(PADDING)
+            .align_y(Alignment::Center),
+        )
+        .style(container::rounded_box);
+
+        let window_rows = windows.iter().fold(col![].spacing(4), |col, win| {
+            let row_item = container(
+                row![
+                    text("Process Name")
+                        .wrapping(text::Wrapping::None)
+                        .width(COL_PROCESS),
+                    text(win.window)
+                        .wrapping(text::Wrapping::None)
+                        .width(COL_ID),
+                    text(&win.instance)
+                        .wrapping(text::Wrapping::None)
+                        .width(COL_INSTANCE),
+                    text(&win.class)
+                        .wrapping(text::Wrapping::None)
+                        .width(COL_CLASS),
+                    container(text(&win.title).wrapping(text::Wrapping::None))
+                        .width((size.width - FIXED_USE).max(300.0)),
+                ]
+                .spacing(SPACING)
+                .padding(PADDING)
+                .align_y(Alignment::Center),
+            );
+
+            col.push(row_item)
+        });
+
+        let table_body = scrollable(window_rows)
+            .width(Length::Fill)
+            .height(Length::Fill);
+
+        container(
+            col![
+                row![
+                    text("Select from the list of running applications:").width(Length::Fill),
+                    button("Refresh").on_press(UiMessage::GetWindows(true))
+                ]
+                .align_y(Alignment::Center),
+                scrollable(col![
+                    table_header,
+                    SpacedRule::horizontal(2).spacing(4),
+                    table_body,
+                ])
+                .direction(scrollable::Direction::Horizontal(
+                    scrollable::Scrollbar::default()
+                ))
+                .spacing(4)
+                .width(Length::Fill)
+                .height(Length::Fill),
+                row![
+                    button("Cancel").on_press(UiMessage::DebugConsumeEvent),
+                    button("Add").on_press(UiMessage::DebugConsumeEvent)
+                ]
+            ]
+            .width(Length::Fill)
+            .spacing(2)
+            .padding(2),
+        )
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .into()
+    }
+}

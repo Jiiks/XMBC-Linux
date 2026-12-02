@@ -8,10 +8,9 @@
 
 use std::{hash::Hash, hash::Hasher, sync::Arc};
 
-use iced::Alignment;
 use iced::futures::prelude::sink::SinkExt;
 use iced::futures::prelude::stream::StreamExt;
-use iced::widget::{responsive, scrollable};
+use iced::widget::responsive;
 use iced::{
     Element, Length, Subscription, Task, Theme,
     futures::{channel::mpsc, prelude::Stream},
@@ -21,7 +20,7 @@ use iced::{
 use tokio::sync::Mutex;
 
 use crate::backend::XmbclWindow;
-use crate::ui::views::{LayersView, ProfilesView};
+use crate::ui::views::{LayersView, NewProfileView, ProfilesView};
 use crate::{
     BackendEvent, UiCommand,
     ui::{
@@ -35,6 +34,7 @@ use crate::{
 struct Views {
     menubar: MenuBar,
     profiles_view: ProfilesView,
+    new_profile_view: NewProfileView,
     layers_view: LayersView,
 }
 
@@ -43,6 +43,7 @@ impl Default for Views {
         Self {
             menubar: MenuBar::new(),
             profiles_view: ProfilesView::default(),
+            new_profile_view: NewProfileView {},
             layers_view: LayersView {},
         }
     }
@@ -184,109 +185,9 @@ impl App {
                 }
             }),
 
-            RightPaneView::NewProfile => responsive(|size| {
-                let spacing = 20.0;
-                let padding = [1, 10];
-
-                let col_process = Length::Fixed(100.0);
-                let col_id = Length::Fixed(50.0);
-                let col_instance = Length::Fixed(100.0);
-                let col_class = Length::Fixed(100.0);
-
-                let fixed_used = (100.0 * 3.0 + 50.0)
-                    + spacing * 4.0
-                    + padding[0] as f32 * 2.0
-                    + padding[1] as f32 * 2.0;
-                let w_title = (size.width - fixed_used).max(300.0);
-                let col_title = Length::Fixed(w_title);
-
-                let table_header = container(
-                    row![
-                        text("Process Name")
-                            .wrapping(text::Wrapping::None)
-                            .width(col_process),
-                        text("ID").wrapping(text::Wrapping::None).width(col_id),
-                        text("Instance")
-                            .wrapping(text::Wrapping::None)
-                            .width(col_instance),
-                        text("Class")
-                            .wrapping(text::Wrapping::None)
-                            .width(col_class),
-                        text("Title")
-                            .wrapping(text::Wrapping::None)
-                            .width(col_title),
-                    ]
-                    .spacing(spacing)
-                    .padding(padding)
-                    .align_y(Alignment::Center),
-                )
-                .style(container::rounded_box);
-
-                let window_rows = self
-                    .test_windows
-                    .iter()
-                    .fold(col![].spacing(4), |col, win| {
-                        let row_item = container(
-                            row![
-                                text("Process Name")
-                                    .wrapping(text::Wrapping::None)
-                                    .width(col_process),
-                                text(&win.window)
-                                    .wrapping(text::Wrapping::None)
-                                    .width(col_id),
-                                text(&win.instance)
-                                    .wrapping(text::Wrapping::None)
-                                    .width(col_instance),
-                                text(&win.class)
-                                    .wrapping(text::Wrapping::None)
-                                    .width(col_class),
-                                container(text(&win.title).wrapping(text::Wrapping::None))
-                                    .width(col_title),
-                            ]
-                            .spacing(spacing)
-                            .padding(padding)
-                            .align_y(Alignment::Center),
-                        );
-
-                        col.push(row_item)
-                    });
-
-                let table_body = scrollable(window_rows)
-                    .width(Length::Fill)
-                    .height(Length::Fill);
-
-                container(
-                    col![
-                        row![
-                            text("Select from the list of running applications:")
-                                .width(Length::Fill),
-                            button("Refresh").on_press(UiMessage::GetWindows(true))
-                        ]
-                        .align_y(Alignment::Center),
-                        scrollable(col![
-                            table_header,
-                            SpacedRule::horizontal(2).spacing(4),
-                            table_body,
-                        ])
-                        .direction(scrollable::Direction::Horizontal(
-                            scrollable::Scrollbar::default()
-                        ))
-                        .spacing(4)
-                        .width(Length::Fill)
-                        .height(Length::Fill),
-                        row![
-                            button("Cancel").on_press(UiMessage::DebugConsumeEvent),
-                            button("Add").on_press(UiMessage::DebugConsumeEvent)
-                        ]
-                    ]
-                    .width(Length::Fill)
-                    .spacing(2)
-                    .padding(2),
-                )
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .into()
-            }),
+            RightPaneView::NewProfile => {
+                responsive(|size| self.views.new_profile_view.view(size, &self.test_windows))
+            }
         };
 
         let mid_row = row![

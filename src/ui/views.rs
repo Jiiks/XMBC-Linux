@@ -17,3 +17,6 @@ pub use profilesview::ProfilesView;
 
 mod layersview;
 pub use layersview::LayersView;
+
+mod newprofileview;
+pub use newprofileview::NewProfileView;
