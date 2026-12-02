@@ -35,7 +35,7 @@ pub enum UiMessage {
     Loaded,
     SelectTheme(Theme),
     GetWindows(bool),
-    WindowsLoaded(Vec<String>),
+    WindowsLoaded(Vec<XmbclWindow>),
     BackendEvent(BackendEvent),
     DebugConsumeEvent,
     ProfileList(ProfilesViewMessage),

@@ -121,6 +121,8 @@ impl App {
             }
             UiMessage::Loaded => {
                 let _ = self.tx.unbounded_send(UiCommand::UiReady);
+                // TODO: Windows should be preloaded
+                let _ = self.tx.unbounded_send(UiCommand::GetWindows(true));
             }
             UiMessage::SelectTheme(theme) => {
                 self.state.current_theme = Some(theme);
@@ -132,10 +134,10 @@ impl App {
                 self.loading = true;
                 let _ = self.tx.unbounded_send(UiCommand::GetWindows(refresh));
             }
-            UiMessage::WindowsLoaded(windows) => {
-                for w in windows {
-                    println!("Window {w}");
-                }
+            UiMessage::WindowsLoaded(_windows) => {
+                //for w in windows {
+                //    println!("Window {w}");
+                //}
             }
             UiMessage::Save => {
                 // TODO Save spinner
@@ -143,10 +145,9 @@ impl App {
             }
             UiMessage::BackendEvent(event) => match event {
                 BackendEvent::StatusUpdated(_) => println!("Status Updated"),
-                BackendEvent::WindowsLoaded(items) => {
-                    for w in items {
-                        println!("Window {w}");
-                    }
+                BackendEvent::WindowsLoaded(windows) => {
+                    // TODO: Move to state
+                    self.test_windows = windows;
                 }
                 BackendEvent::DeviceUpdate(device_name) => {
                     self.state.device_name = device_name.into();

@@ -22,7 +22,7 @@ pub enum UiCommand {
 #[derive(Debug, Clone)]
 pub enum BackendEvent {
     StatusUpdated(String),
-    WindowsLoaded(Vec<String>),
+    WindowsLoaded(Vec<XmbclWindow>),
     DeviceUpdate(String),
     WindowFocusChanged(XmbclWindow),
 }

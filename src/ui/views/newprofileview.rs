@@ -39,12 +39,14 @@ impl Default for NewProfileView {
 const SPACING: f32 = 20.0;
 const PADDING: [u16; 2] = [1, 10];
 const COL_PROCESS: Length = Length::Fixed(100.0);
-const COL_ID: Length = Length::Fixed(50.0);
+const COL_ID: Length = Length::Fixed(100.0);
 const COL_INSTANCE: Length = Length::Fixed(100.0);
 const COL_CLASS: Length = Length::Fixed(100.0);
 
+// TODO: Fix layout issues with the table and overflow(ellipsis maybe).
+// Font size should be changed as well maybe.
 const FIXED_USE: f32 =
-    (100.0 * 3.0 + 50.0) + SPACING * 4.0 + PADDING[0] as f32 * 2.0 + PADDING[1] as f32 * 2.0;
+    (100.0 * 4.0) + SPACING * 4.0 + PADDING[0] as f32 * 2.0 + PADDING[1] as f32 * 2.0;
 
 impl NewProfileView {
     pub fn view<'a>(&self, size: Size, windows: &'a [XmbclWindow]) -> Element<'a, UiMessage> {

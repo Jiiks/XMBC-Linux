@@ -72,16 +72,7 @@ fn main() -> iced::Result {
                 UiCommand::BackendEvent(_backend_event) => println!("BackendEvent"),
                 UiCommand::GetWindows(refresh) => {
                     let windows = backend.list_windows(refresh);
-
-                    // TODO: should just send the windows and let the frontend do the formatting
-                    let mut w: Vec<String> = Vec::new();
-                    if let Ok(wins) = windows {
-                        for win in wins {
-                            w.push(format!("{} - {} - {}", win.class, win.instance, win.title));
-                        }
-                    }
-
-                    let _ = tx_be.unbounded_send(BackendEvent::WindowsLoaded(w));
+                    let _ = tx_be.unbounded_send(BackendEvent::WindowsLoaded(windows.unwrap()));
                 }
                 UiCommand::Save(uistate) => {
                     let config = PrettyConfig::default();
