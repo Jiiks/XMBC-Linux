@@ -137,8 +137,10 @@ impl NewProfileView {
                 col![
                     row![
                         text("Profile Name").width(Length::Fixed(150.0)),
-                        text_input("Placeholder", &self.name).on_input(|_value| {
-                            UiMessage::DebugConsumeEvent // TODO: Implement message for this input
+                        text_input("Placeholder", &self.name).on_input(|value| {
+                            UiMessage::NewProfileView(NewProfileViewMessage::ChangeProfileName(
+                                value,
+                            ))
                         })
                     ]
                     .align_y(Alignment::Center),
@@ -172,6 +174,9 @@ impl NewProfileView {
         match msg {
             NewProfileViewMessage::SelectProcess(index) => {
                 self.selected = index;
+            }
+            NewProfileViewMessage::ChangeProfileName(new_name) => {
+                self.name = new_name;
             }
         }
         iced::Task::none()

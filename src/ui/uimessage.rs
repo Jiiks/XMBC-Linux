@@ -26,6 +26,7 @@ pub enum LayersViewMessage {
 #[derive(Debug, Clone)]
 pub enum NewProfileViewMessage {
     SelectProcess(usize),
+    ChangeProfileName(String),
 }
 
 #[derive(Debug, Clone)]
