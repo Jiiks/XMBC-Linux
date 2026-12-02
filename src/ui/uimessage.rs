@@ -27,7 +27,6 @@ pub enum LayersViewMessage {
 pub enum NewProfileViewMessage {
     SelectProcess(usize, XmbclWindow),
     ChangeProfileName(String),
-    CreateProfile(String, Option<XmbclWindow>),
 }
 
 #[derive(Debug, Clone)]

@@ -10,7 +10,6 @@ use iced::{
     Alignment, Element, Length, Size, Theme,
     widget::{button, column as col, container, row, scrollable, space, text, text_input},
 };
-use x11rb::protocol::ErrorKind::Name;
 
 use crate::{
     backend::XmbclWindow,
@@ -184,12 +183,13 @@ impl NewProfileView {
             NewProfileViewMessage::SelectProcess(index, window) => {
                 self.selected = index;
                 self.selected_window = Some(window);
+                self.name = self
+                    .selected_window
+                    .as_ref()
+                    .map_or_else(|| "New Profile".to_string(), |win| win.class.clone());
             }
             NewProfileViewMessage::ChangeProfileName(new_name) => {
                 self.name = new_name;
-            }
-            NewProfileViewMessage::CreateProfile(name, xmbcl_window) => {
-                //UiMessage::CreateProfile(name.clone(), xmbcl_window.unwrap());
             }
         }
         iced::Task::none()

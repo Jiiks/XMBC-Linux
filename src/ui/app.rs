@@ -18,10 +18,8 @@ use iced::{
     widget::{button, column as col, container, row, text},
 };
 use tokio::sync::Mutex;
-use x11rb::protocol::ErrorKind::Name;
 
 use crate::backend::XmbclWindow;
-use crate::ui::uimessage::ProfilesViewMessage;
 use crate::ui::views::{LayersView, NewProfileView, ProfilesView};
 use crate::{
     BackendEvent, UiCommand,
