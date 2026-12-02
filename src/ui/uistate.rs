@@ -20,6 +20,17 @@ pub struct UiState {
     pub device_name: Option<String>,
 }
 
+impl Default for UiState {
+    fn default() -> Self {
+        Self {
+            current_theme: Some(Theme::Dark),
+            selected_profile_index: 0,
+            profiles: vec![],
+            device_name: None,
+        }
+    }
+}
+
 impl UiState {
     pub fn select_profile(&mut self, index: usize) {
         self.selected_profile_index = index;

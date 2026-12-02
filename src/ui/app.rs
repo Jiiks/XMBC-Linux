@@ -18,7 +18,6 @@ use iced::{
 };
 use tokio::sync::Mutex;
 
-use crate::Profile;
 use crate::backend::XmbclWindow;
 use crate::ui::views::{LayersView, ProfilesView};
 use crate::{
@@ -70,39 +69,9 @@ impl App {
         rx: mpsc::UnboundedReceiver<BackendEvent>,
         ui_state: Option<UiState>,
     ) -> (Self, Task<UiMessage>) {
-        // TODO: These are just for testing
-        let mut profiles: Vec<Profile> = Vec::new();
-        profiles.push(Profile {
-            name: "discord-canary".into(),
-            enabled: false,
-            layer: crate::Layer::default(),
-            window_class: "discord-canary".into(),
-        });
-        let mut i = 0;
-        while i < 20 {
-            profiles.push(Profile {
-                name: format!("Profile {i}"),
-                enabled: false,
-                layer: crate::Layer::default(),
-                window_class: "None".into(),
-            });
-            i += 1;
-        }
-
-        let mut state = UiState {
-            current_theme: Some(Theme::CatppuccinFrappe),
-            selected_profile_index: 0,
-            profiles,
-            device_name: None,
-        };
-        if let Some(ls) = ui_state {
-            println!("Loaded state");
-            state = ls;
-        }
-
         (
             Self {
-                state,
+                state: ui_state.unwrap_or_default(),
                 views: Views::default(),
                 loading: true,
                 tx,
