@@ -273,7 +273,11 @@ impl App {
                         ))
                         .spacing(4)
                         .width(Length::Fill)
-                        .height(Length::Fill)
+                        .height(Length::Fill),
+                        row![
+                            button("Cancel").on_press(UiMessage::DebugConsumeEvent),
+                            button("Add").on_press(UiMessage::DebugConsumeEvent)
+                        ]
                     ]
                     .width(Length::Fill)
                     .spacing(2)
