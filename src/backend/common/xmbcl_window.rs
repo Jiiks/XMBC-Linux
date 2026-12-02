@@ -8,6 +8,8 @@
 
 #[derive(Debug, Clone)]
 pub struct XmbclWindow {
+    pub proc_name: String,
+    pub pid: u32,
     pub window: u32,
     pub title: String,
     pub instance: String,

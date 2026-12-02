@@ -49,6 +49,34 @@ impl Windowing {
             window_list: Vec::new(),
         })
     }
+
+    // If some window has pid 0 then it should be investigated why.
+    fn get_window_pid(conn: &RustConnection, window: Window) -> Option<u32> {
+        let net_wm_pid = conn
+            .intern_atom(false, b"_NET_WM_PID")
+            .ok()?
+            .reply()
+            .ok()?
+            .atom;
+
+        let reply = conn
+            .get_property(false, window, net_wm_pid, AtomEnum::CARDINAL, 0, 1)
+            .ok()?
+            .reply()
+            .ok()?;
+
+        if reply.value_len == 0 {
+            return None;
+        }
+        reply.value32()?.next()
+    }
+
+    fn get_process_name(pid: u32) -> Option<String> {
+        let path = format!("/proc/{}/comm", pid);
+        std::fs::read_to_string(path)
+            .ok()
+            .map(|s| s.trim().to_string())
+    }
 }
 
 impl TWindowing for Windowing {
@@ -166,8 +194,15 @@ fn list_windows(conn: &RustConnection, screen_num: usize) -> Vec<XmbclWindow> {
             .flatten()
             .unwrap_or_else(|| "Untitled".to_string());
 
+        // TODO: Unknown currently returns 0 which is the kernel pid. This should be fixed to return something else.
+        // If some window has pid 0 then it should be investigated why.
+        let pid = Windowing::get_window_pid(conn, w).unwrap_or(0);
+        let proc_name = Windowing::get_process_name(pid).unwrap_or("Unkwnown".to_string());
+
         if let Some((instance, class)) = get_wm_class {
             ret.push(XmbclWindow {
+                pid,
+                proc_name,
                 window: w,
                 title,
                 instance,

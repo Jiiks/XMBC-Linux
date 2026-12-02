@@ -83,12 +83,10 @@ impl NewProfileView {
 
                     let row_item = container(
                         row![
-                            text("Process Name")
+                            text(&win.proc_name)
                                 .wrapping(text::Wrapping::None)
                                 .width(COL_PROCESS),
-                            text(win.window)
-                                .wrapping(text::Wrapping::None)
-                                .width(COL_ID),
+                            text(win.pid).wrapping(text::Wrapping::None).width(COL_ID),
                             text(&win.instance)
                                 .wrapping(text::Wrapping::None)
                                 .width(COL_INSTANCE),

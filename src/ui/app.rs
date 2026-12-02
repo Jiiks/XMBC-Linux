@@ -77,6 +77,8 @@ fn pop_test_windows() -> Vec<XmbclWindow> {
     let mut res = vec![];
     for i in 1..=30 {
         res.push(XmbclWindow {
+            pid: i,
+            proc_name: format!("test_process_{}", i),
             window: i,
             title: format!("Long TitleLong TitleLong TitleLong TitleLong TitleLong TitleLong TitleLong TitleLong Title {}", i),
             instance: format!("test_instance_{}", i),
