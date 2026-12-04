@@ -272,8 +272,8 @@ pub fn from_linux_evdev_keycode(key_code: u16) -> Key {
         86 => IntlBackslash,
         89 => IntlRo,
         124 => IntlYen,
-        88 => KanaMode,
-        148 => KanjiMode,
+        93 => KanaMode,
+        85 => KanjiMode,
 
         // -------------------------
         // Fallback
