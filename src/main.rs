@@ -7,7 +7,6 @@
  */
 
 use enclose::enclose;
-use iced::widget::combo_box;
 use ron::ser::PrettyConfig;
 use ron::ser::to_string_pretty;
 use std::fs;
@@ -61,7 +60,7 @@ fn main() -> iced::Result {
         ..Default::default()
     };
 
-    let test_profiles = vec![test_profile];
+    let test_profiles = [test_profile];
 
     // Main thread used for input hijacking and rebinding.
     thread::spawn(enclose! {(backend) move || {
