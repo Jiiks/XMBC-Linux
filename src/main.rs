@@ -13,6 +13,7 @@ use std::fs;
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::{collections::HashMap, thread, time::Duration};
+use tokio::select;
 use xmbcl::Profile;
 use xmbcl::ui::UiState;
 
@@ -30,6 +31,10 @@ fn main() -> iced::Result {
     let (tx_ui, rx_ui): (UnboundedSender<UiCommand>, UnboundedReceiver<UiCommand>) =
         mpsc::unbounded();
     let (tx_be, rx_be): (
+        UnboundedSender<BackendEvent>,
+        UnboundedReceiver<BackendEvent>,
+    ) = mpsc::unbounded();
+    let (tx_be_iced, rx_be_iced): (
         UnboundedSender<BackendEvent>,
         UnboundedReceiver<BackendEvent>,
     ) = mpsc::unbounded();
@@ -61,71 +66,94 @@ fn main() -> iced::Result {
     };
 
     let test_profiles = [test_profile];
+    let current_profile: Arc<Mutex<Option<Profile>>> = Arc::new(Mutex::new(None));
 
     // Main thread used for input hijacking and rebinding.
-    thread::spawn(enclose! {(backend) move || {
+    thread::spawn(enclose! {(backend, current_profile) move || {
         loop {
             std::thread::sleep(Duration::from_millis(10));
             // TODO: impl guards for backend
-            let mut guard = backend.lock().unwrap();
-            if let Err(e) = guard.process_inputs(|trigger, value, win| {
-                println!("Check if rebound {trigger} - {value} For: {:?}", win);
-                if let Some(win) = win {
-                    // TODO: We should set the profile on window focus change instead
-                    if let Some(profile) = test_profiles.iter().find(|p| p.window_class == win.class) {
-                        return profile.layer.rb_map.get(&trigger).copied();
-                    }
-                }
-
-                None
-            }){
+            let mut backend_guard = backend.lock().unwrap();
+            let profile_guard = current_profile.lock().unwrap();
+            let should_pass_through = profile_guard.is_none();
+            if let Err(e) = backend_guard.process_inputs(should_pass_through, |trigger, _value| {
+                profile_guard
+                    .as_ref()
+                    .and_then(|p| p.layer.rb_map.get(&trigger).copied())
+            }) {
                 eprintln!("Backend Error! {e}");
             }
         }
     }});
 
     // Thread used for comms.
-    rt.spawn(enclose! {(mut backend) async move {
-        let mut rx_ui = rx_ui;
-        while let Some(cmd) = rx_ui.next().await {
-            println!("Got some cmd {:?}", cmd);
-            match cmd {
-                UiCommand::UiReady => {
-                    let _ = tx_be.unbounded_send(BackendEvent::DeviceUpdate(backend.get_device_name()));
-                    if let Some(fw) = backend.get_focused_window() {
-                        let _ = tx_be.unbounded_send(BackendEvent::WindowFocusChanged(fw));
-                    }
+    rt.spawn(enclose! {(mut backend, current_profile) async move {
+            let mut rx_ui = rx_ui.fuse();
+            let mut rx_be = rx_be.fuse();
 
-                    {
-                        let mut guard = backend.lock().unwrap();
-                        guard.grab_mouse();
-                    }
-                }
-                UiCommand::StartJob(_) => println!("StartJob"),
-                UiCommand::BackendEvent(_backend_event) => println!("BackendEvent"),
-                UiCommand::GetWindows(refresh) => {
-                    let windows = backend.list_windows(refresh);
-                    let _ = tx_be.unbounded_send(BackendEvent::WindowsLoaded(windows.unwrap()));
-                }
-                //TODO: Save an actual config file instead of just the ui state.
-                UiCommand::Save(uistate) => {
-                    let config = PrettyConfig::default();
-
-                    match to_string_pretty(&uistate, config) {
-                        Ok(ron_string) => {
-                            //println!("Saving config:\n{}", ron_string);
-
-                            if let Err(e) = fs::write("state.ron", ron_string) {
-                                eprintln!("Failed to write config: {}", e);
+            loop {
+                select! {
+                    cmd = rx_ui.next() => match cmd {
+                        Some(cmd) => {
+                            match cmd {
+                                UiCommand::UiReady => {
+                                    let _ = tx_be_iced.unbounded_send(BackendEvent::DeviceUpdate(backend.get_device_name()));
+                                    if let Some(fw) = backend.get_focused_window() {
+                                        let _ = tx_be_iced.unbounded_send(BackendEvent::WindowFocusChanged(fw));
+                                    }                                   
+                                    {
+                                        let mut guard = backend.lock().unwrap();
+                                        guard.grab_mouse();
+                                    }
+                                },
+                                UiCommand::StartJob(_) => println!("StartJob"),
+                                UiCommand::BackendEvent(_) => println!("BackendEvent"),
+                                UiCommand::GetWindows(refresh) => {
+                                    let windows = backend.list_windows(refresh);
+                                    let _ = tx_be_iced.unbounded_send(BackendEvent::WindowsLoaded(windows.unwrap()));
+                                },
+                                //TODO: Save an actual config file instead of just the ui state.
+                                UiCommand::Save(uistate) => {
+                                    let config = PrettyConfig::default();
+                                
+                                    match to_string_pretty(&uistate, config) {
+                                        Ok(ron_string) => {
+                                            //println!("Saving config:\n{}", ron_string);
+                                        
+                                            if let Err(e) = fs::write("state.ron", ron_string) {
+                                                eprintln!("Failed to write config: {}", e);
+                                            }
+                                        }
+                                        Err(e) => eprintln!("Failed to serialize state: {}", e),
+                                    }
+                                    // TODO: Send error or ok message to ui.
+                                },
                             }
-                        }
-                        Err(e) => eprintln!("Failed to serialize state: {}", e),
+                        },
+                        None => break,
+                    },
+                    event = rx_be.next() => match event {
+                        Some(event) => {
+                            match event {
+                                BackendEvent::StatusUpdated(status) => println!("Status {status}"),
+                                BackendEvent::WindowsLoaded(windows) => {
+                                    let _ = tx_be_iced.unbounded_send(BackendEvent::WindowsLoaded(windows));
+                                },
+                                BackendEvent::DeviceUpdate(device) => {
+                                    let _ = tx_be_iced.unbounded_send(BackendEvent::DeviceUpdate(device));
+                                },
+                                BackendEvent::WindowFocusChanged(window) => {
+                                    *current_profile.lock().unwrap() = test_profiles.iter().find(|p| p.window_class == window.class).cloned();
+                                    let _ = tx_be_iced.unbounded_send(BackendEvent::WindowFocusChanged(window));
+                                },
+                            }
+                        },
+                        None => break,
                     }
-                    // TODO: Send error or ok message to ui.
-                },
+                }
             }
-        }
-    }});
+
+        }});
 
     // For testing just load a relative state file.
     let loaded_state: Option<UiState> = match fs::read_to_string("state.ron") {
@@ -146,5 +174,5 @@ fn main() -> iced::Result {
     };
 
     // If all goes well we should get an ui.
-    bootstrap(tx_ui, rx_be, loaded_state).run()
+    bootstrap(tx_ui, rx_be_iced, loaded_state).run()
 }

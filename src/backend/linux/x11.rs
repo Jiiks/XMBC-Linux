@@ -84,19 +84,20 @@ impl TBackEnd for BackEnd {
         println!("MOUSE CLICK {key:?}");
     }
 
-    fn process_inputs<F>(&mut self, is_remapped: F) -> anyhow::Result<()>
+    fn process_inputs<F>(&mut self, should_passthrough: bool, is_remapped: F) -> anyhow::Result<()>
     where
-        F: Fn(crate::backend::Trigger, i32, Option<XmbclWindow>) -> Option<crate::backend::Key>,
+        F: Fn(crate::backend::Trigger, i32) -> Option<crate::backend::Key>,
     {
         // This is not really required as the mouse should always be grabbed.
         if !self.mouse.is_grabbed() {
             return Ok(());
         }
 
-        // TODO: This is stupid and takes time for no reason.
-        let fw = self.get_focused_window_cached();
-
         for event in self.mouse.fetch_events()? {
+            if should_passthrough {
+                self.vmou.emit(&[event])?;
+                continue;
+            }
             let trigger = match event.event_type() {
                 EventType::KEY => {
                     let key = key_translation::from_linux_evdev_keycode(event.code());
@@ -120,7 +121,7 @@ impl TBackEnd for BackEnd {
             };
 
             if let Some(trigger) = trigger
-                && let Some(remap) = is_remapped(trigger, event.value(), fw.clone())
+                && let Some(remap) = is_remapped(trigger, event.value())
             {
                 println!("Remapped {trigger:?} -> {remap:?}");
 
@@ -179,9 +180,9 @@ impl TBackEnd for Arc<Mutex<BackEnd>> {
             fn get_device_name(&self) -> String;
             fn list_windows(&mut self, refresh: bool) -> anyhow::Result<Vec<XmbclWindow>>;
 
-            fn process_inputs<F>(&mut self, is_remapped: F) -> anyhow::Result<()>
+            fn process_inputs<F>(&mut self, should_pass_through: bool, is_remapped: F) -> anyhow::Result<()>
             where
-                F: Fn(crate::backend::Trigger, i32, Option<XmbclWindow>) -> Option<crate::backend::Key>;
+                F: Fn(crate::backend::Trigger, i32) -> Option<crate::backend::Key>;
             fn get_focused_window(&mut self) -> Option<XmbclWindow>;
             fn get_focused_window_cached(&mut self) -> Option<XmbclWindow>;
         }
