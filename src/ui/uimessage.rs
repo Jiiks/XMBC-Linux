@@ -44,5 +44,6 @@ pub enum UiMessage {
     ShowNewProfileDialog(bool),
     CreateProfile(String, Option<XmbclWindow>),
     RemoveSelectedProfile,
+    Apply,
     Save,
 }

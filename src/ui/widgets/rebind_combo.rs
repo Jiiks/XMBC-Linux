@@ -9,23 +9,28 @@
 use iced::{Element, widget::combo_box};
 use serde::{Deserialize, Serialize};
 
-use crate::{Rebind, ui::uimessage::UiMessage};
+use crate::{
+    Rebind,
+    backend::{Key, Trigger},
+    ui::uimessage::UiMessage,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RebindCombo {
     #[serde(skip)] // FIXME: FIX IT
     pub state: combo_box::State<Rebind>, // How is this loaded?
     pub selected: Option<Rebind>,
+    pub trigger: Trigger,
 }
 
-impl Default for RebindCombo {
-    fn default() -> Self {
-        Self::new()
-    }
-}
+//impl Default for RebindCombo {
+//    fn default() -> Self {
+//        Self::new()
+//    }
+//}
 
 impl RebindCombo {
-    pub fn new() -> Self {
+    pub fn new(trigger: Trigger) -> Self {
         Self {
             state: combo_box::State::new(vec![
                 Rebind::LeftClick,
@@ -40,6 +45,7 @@ impl RebindCombo {
                 Rebind::DoubleClick,
             ]),
             selected: None,
+            trigger,
         }
     }
 
@@ -54,5 +60,13 @@ impl RebindCombo {
             on_change,
         )
         .into()
+    }
+
+    pub fn to_trigger_rebind(&self) -> (Trigger, Key) {
+        if let Some(rb) = self.selected {
+            (self.trigger, rb.to_key())
+        } else {
+            (self.trigger, Key::Unknown)
+        }
     }
 }

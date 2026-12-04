@@ -6,6 +6,8 @@
  * ====================================================================
  */
 
+use std::collections::HashMap;
+
 use iced::Theme;
 use serde::{Deserialize, Serialize};
 
@@ -69,6 +71,17 @@ impl UiState {
             if self.selected_profile_index >= self.profiles.len() && !self.profiles.is_empty() {
                 self.selected_profile_index = self.profiles.len() - 1;
             }
+        }
+    }
+
+    pub fn update_mappings(&mut self) {
+        for profile in &mut self.profiles {
+            profile.layer.rb_map = profile
+                .layer
+                .rebinds
+                .iter()
+                .map(|kb| kb.to_trigger_rebind())
+                .collect();
         }
     }
 }

@@ -172,6 +172,9 @@ impl App {
             UiMessage::RemoveSelectedProfile => {
                 self.state.remove_profile(self.state.selected_profile_index);
             }
+            UiMessage::Apply => {
+                self.state.update_mappings();
+            }
         }
 
         Task::none()
@@ -222,10 +225,7 @@ impl App {
                         .unwrap_or_else(|| "?".to_string())
                 ))]
                 .width(Length::Fill),
-                row![
-                    button("Apply").on_press(UiMessage::GetWindows(true)),
-                    button("Apply").on_press(UiMessage::GetWindows(false))
-                ]
+                row![button("Apply").on_press(UiMessage::Apply),]
             ]
         ])
         .into()

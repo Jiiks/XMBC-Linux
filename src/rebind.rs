@@ -8,6 +8,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::backend::Key;
+
 #[derive(Default, Debug, Clone, Copy, Serialize, Deserialize)]
 pub enum Rebind {
     #[default]
@@ -22,6 +24,24 @@ pub enum Rebind {
     MouseWheelUp,
     MouseWheelDown,
     DoubleClick,
+}
+
+impl Rebind {
+    pub fn to_key(&self) -> Key {
+        match self {
+            Rebind::NoChange => Key::Unknown,
+            Rebind::LeftClick => Key::MouseLeft,
+            Rebind::RightClick => Key::MouseRight,
+            Rebind::MiddleClick => Key::MouseMiddle,
+            Rebind::ClickButton4 => Key::MouseSide1,
+            Rebind::ClickButton5 => Key::MouseSide2,
+            Rebind::MouseWheelTiltLeft => Key::MouseWheelLeft,
+            Rebind::MouseWheelTiltRight => Key::MouseWheelRight,
+            Rebind::MouseWheelUp => Key::MouseWheelUp,
+            Rebind::MouseWheelDown => Key::MouseWheelDown,
+            Rebind::DoubleClick => Key::MouseLeft, // TODO: Double click
+        }
+    }
 }
 
 impl std::fmt::Display for Rebind {
