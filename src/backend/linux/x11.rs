@@ -93,6 +93,7 @@ impl TBackEnd for BackEnd {
             return Ok(());
         }
 
+        // TODO: This is stupid and takes time for no reason.
         let fw = self.get_focused_window_cached();
 
         for event in self.mouse.fetch_events()? {
