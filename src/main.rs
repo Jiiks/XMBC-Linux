@@ -47,8 +47,8 @@ fn main() -> iced::Result {
             std::thread::sleep(Duration::from_millis(10));
             // TODO: impl guards for backend
             let mut guard = backend.lock().unwrap();
-            if let Err(e) = guard.process_inputs(|trigger, _value| {
-                //vprintln!("Check if rebound {trigger} - {value}");
+            if let Err(e) = guard.process_inputs(|trigger, value, win| {
+                println!("Check if rebound {trigger} - {value} For: {:?}", win);
                 rebinds.get(&trigger).copied()
             }){
                 eprintln!("Backend Error! {e}");

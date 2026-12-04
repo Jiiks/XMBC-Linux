@@ -6,7 +6,7 @@
  * ====================================================================
  */
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
@@ -25,6 +25,7 @@ pub struct Windowing {
     screen_num: usize,
     root: u32,
     net_active_window: u32,
+    pub active_window: Arc<Mutex<Option<XmbclWindow>>>,
     window_list: Vec<XmbclWindow>,
 }
 
@@ -46,6 +47,7 @@ impl Windowing {
             screen_num,
             root,
             net_active_window,
+            active_window: Arc::new(Mutex::new(None)),
             window_list: Vec::new(),
         })
     }
@@ -142,6 +144,8 @@ impl TWindowing for Windowing {
                             let awi = this.get_active_window();
                             match awi {
                                 Some(w) => {
+                                    let mut aw_guard = this.active_window.lock().unwrap();
+                                    *aw_guard = Some(w.clone());
                                     cb(w);
                                     active = cur_active;
                                 }

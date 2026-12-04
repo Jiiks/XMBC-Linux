@@ -12,8 +12,9 @@ pub trait TBackEnd {
     fn mouse_click(&mut self, key: Key);
     fn process_inputs<F>(&mut self, is_remapped: F) -> anyhow::Result<()>
     where
-        F: Fn(Trigger, i32) -> Option<Key>;
+        F: Fn(Trigger, i32, Option<XmbclWindow>) -> Option<Key>;
     fn get_device_name(&self) -> String;
     fn list_windows(&mut self, refresh: bool) -> anyhow::Result<Vec<XmbclWindow>>;
     fn get_focused_window(&mut self) -> Option<XmbclWindow>;
+    fn get_focused_window_cached(&mut self) -> Option<XmbclWindow>;
 }

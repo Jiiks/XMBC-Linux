@@ -47,11 +47,12 @@ pub struct BackEnd {
 
 impl BackEnd {
     pub fn new(tx: UnboundedSender<BackendEvent>) -> anyhow::Result<Self> {
+        let windowing = windowing::Windowing::new()?;
         let mut s = Self {
             mouse: get_physical_mouse()?,
             vkbd: create_vkbd()?,
             vmou: create_vmou()?,
-            windowing: windowing::Windowing::new()?,
+            windowing,
             tx: tx.clone(),
         };
 
@@ -85,12 +86,15 @@ impl TBackEnd for BackEnd {
 
     fn process_inputs<F>(&mut self, is_remapped: F) -> anyhow::Result<()>
     where
-        F: Fn(crate::backend::Trigger, i32) -> Option<crate::backend::Key>,
+        F: Fn(crate::backend::Trigger, i32, Option<XmbclWindow>) -> Option<crate::backend::Key>,
     {
         // This is not really required as the mouse should always be grabbed.
         if !self.mouse.is_grabbed() {
             return Ok(());
         }
+
+        let fw = self.get_focused_window_cached();
+
         for event in self.mouse.fetch_events()? {
             let trigger = match event.event_type() {
                 EventType::KEY => {
@@ -115,7 +119,7 @@ impl TBackEnd for BackEnd {
             };
 
             if let Some(trigger) = trigger
-                && let Some(remap) = is_remapped(trigger, event.value())
+                && let Some(remap) = is_remapped(trigger, event.value(), fw.clone())
             {
                 println!("Remapped {trigger:?} -> {remap:?}");
 
@@ -159,6 +163,12 @@ impl TBackEnd for BackEnd {
     fn get_focused_window(&mut self) -> Option<XmbclWindow> {
         self.windowing.get_active_window()
     }
+
+    // TODO: No
+    fn get_focused_window_cached(&mut self) -> Option<XmbclWindow> {
+        let guard = self.windowing.active_window.lock().unwrap();
+        guard.clone()
+    }
 }
 
 impl TBackEnd for Arc<Mutex<BackEnd>> {
@@ -170,8 +180,9 @@ impl TBackEnd for Arc<Mutex<BackEnd>> {
 
             fn process_inputs<F>(&mut self, is_remapped: F) -> anyhow::Result<()>
             where
-                F: Fn(crate::backend::Trigger, i32) -> Option<crate::backend::Key>;
+                F: Fn(crate::backend::Trigger, i32, Option<XmbclWindow>) -> Option<crate::backend::Key>;
             fn get_focused_window(&mut self) -> Option<XmbclWindow>;
+            fn get_focused_window_cached(&mut self) -> Option<XmbclWindow>;
         }
     }
 }
