@@ -19,6 +19,8 @@ pub struct UiState {
     pub profiles: Vec<Profile>,
     #[serde(skip)]
     pub device_name: Option<String>,
+    #[serde(skip)]
+    pub windows: Vec<XmbclWindow>,
 }
 
 impl Default for UiState {
@@ -28,6 +30,7 @@ impl Default for UiState {
             selected_profile_index: 0,
             profiles: vec![],
             device_name: None,
+            windows: vec![],
         }
     }
 }

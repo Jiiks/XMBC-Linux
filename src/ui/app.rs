@@ -70,23 +70,6 @@ pub struct App {
     rx: RxHandle,
     focused_window: Option<XmbclWindow>,
     right_pane: RightPaneView,
-    test_windows: Vec<XmbclWindow>,
-}
-
-fn pop_test_windows() -> Vec<XmbclWindow> {
-    let mut res = vec![];
-    for i in 1..=30 {
-        res.push(XmbclWindow {
-            pid: i,
-            proc_name: format!("test_process_{}", i),
-            window: i,
-            title: format!("Long TitleLong TitleLong TitleLong TitleLong TitleLong TitleLong TitleLong TitleLong Title {}", i),
-            instance: format!("test_instance_{}", i),
-            class: format!("test_class_{}", i),
-        });
-    }
-
-    res
 }
 
 impl App {
@@ -104,7 +87,6 @@ impl App {
                 rx: RxHandle(Arc::new(Mutex::new(rx))),
                 focused_window: None,
                 right_pane: RightPaneView::Layers,
-                test_windows: pop_test_windows(),
             },
             Self::load(),
         )
@@ -148,8 +130,7 @@ impl App {
             UiMessage::BackendEvent(event) => match event {
                 BackendEvent::StatusUpdated(_) => println!("Status Updated"),
                 BackendEvent::WindowsLoaded(windows) => {
-                    // TODO: Move to state
-                    self.test_windows = windows;
+                    self.state.windows = windows;
                 }
                 BackendEvent::DeviceUpdate(device_name) => {
                     self.state.device_name = device_name.into();
@@ -213,7 +194,7 @@ impl App {
             }),
 
             RightPaneView::NewProfile => {
-                responsive(|size| self.views.new_profile_view.view(size, &self.test_windows))
+                responsive(|size| self.views.new_profile_view.view(size, &self.state.windows))
             }
         };
 
