@@ -8,15 +8,18 @@
 
 use crate::{
     BackendEvent,
-    backend::{TBackEnd, TWindowing, XmbclWindow, linux::x11::windowing::Windowing},
+    backend::{TBackEnd, TWindowing, Trigger, XmbclWindow, linux::x11::windowing::Windowing},
 };
 use delegate::delegate;
-use evdev::{AttributeSet, Device, EventType, KeyCode, RelativeAxisCode, uinput::VirtualDevice};
+use evdev::{
+    AttributeSet, Device, EventType, InputEvent, KeyCode, RelativeAxisCode, uinput::VirtualDevice,
+};
 use iced::futures::channel::mpsc::UnboundedSender;
 use libudev::{Context, Enumerator};
 use std::sync::Mutex;
 use std::{error::Error, fmt, fs::OpenOptions, os::unix::prelude::OwnedFd, sync::Arc};
 
+mod key_translation;
 mod windowing;
 
 #[derive(Debug)]
@@ -84,7 +87,63 @@ impl TBackEnd for BackEnd {
     where
         F: Fn(crate::backend::Trigger, i32) -> Option<crate::backend::Key>,
     {
-        let _ = is_remapped(crate::backend::Trigger::WheelUp, 0);
+        // This is not really required as the mouse should always be grabbed.
+        if !self.mouse.is_grabbed() {
+            return Ok(());
+        }
+        for event in self.mouse.fetch_events()? {
+            let trigger = match event.event_type() {
+                EventType::KEY => {
+                    let key = key_translation::from_linux_evdev_keycode(event.code());
+                    Some(Trigger::Key(key))
+                }
+                EventType::RELATIVE => match evdev::RelativeAxisCode(event.code()) {
+                    RelativeAxisCode::REL_WHEEL => Some(tern!(
+                        event.value() > 0 ?
+                        Trigger::WheelUp :
+                        Trigger::WheelDown
+                    )),
+                    RelativeAxisCode::REL_HWHEEL => Some(tern!(
+                        event.value() > 0 ?
+                        Trigger::WheelRight :
+                        Trigger::WheelLeft
+                    )),
+                    _ => None,
+                },
+
+                _ => None,
+            };
+
+            if let Some(trigger) = trigger
+                && let Some(remap) = is_remapped(trigger, event.value())
+            {
+                println!("Remapped {trigger:?} -> {remap:?}");
+
+                let vdev = tern!(remap.is_mouse_button() ? &mut self.vmou : &mut self.vkbd);
+                let code = key_translation::to_linux_evdev(remap);
+
+                match trigger {
+                    Trigger::Key(_) => {
+                        vdev.emit(&[InputEvent::new(EventType::KEY.0, code, event.value())])?;
+                    }
+                    // Wheel rebind requires full stack
+                    Trigger::WheelUp
+                    | Trigger::WheelDown
+                    | Trigger::WheelLeft
+                    | Trigger::WheelRight => {
+                        vdev.emit(&[
+                            InputEvent::new(EventType::KEY.0, code, 1),
+                            InputEvent::new(EventType::SYNCHRONIZATION.0, 0, 0),
+                            InputEvent::new(EventType::KEY.0, code, 0),
+                        ])?;
+                    }
+                }
+                continue;
+            }
+
+            // Is not remapped so pass through to the virtual mouse.
+            self.vmou.emit(&[event])?;
+        }
 
         Ok(())
     }

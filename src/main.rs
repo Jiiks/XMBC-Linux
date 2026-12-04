@@ -67,6 +67,11 @@ fn main() -> iced::Result {
                     if let Some(fw) = backend.get_focused_window() {
                         let _ = tx_be.unbounded_send(BackendEvent::WindowFocusChanged(fw));
                     }
+
+                    {
+                        let mut guard = backend.lock().unwrap();
+                        guard.grab_mouse();
+                    }
                 }
                 UiCommand::StartJob(_) => println!("StartJob"),
                 UiCommand::BackendEvent(_backend_event) => println!("BackendEvent"),
