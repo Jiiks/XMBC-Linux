@@ -65,8 +65,10 @@ fn main() -> iced::Result {
         ..Default::default()
     };
 
-    let test_profiles = [test_profile];
+    //let test_profiles = [test_profile];
+    let test_profiles: Arc<Mutex<Vec<Profile>>> = Arc::new(Mutex::new(vec![test_profile]));
     let current_profile: Arc<Mutex<Option<Profile>>> = Arc::new(Mutex::new(None));
+
 
     // Main thread used for input hijacking and rebinding.
     thread::spawn(enclose! {(backend, current_profile) move || {
@@ -77,9 +79,7 @@ fn main() -> iced::Result {
             let profile_guard = current_profile.lock().unwrap();
             let should_pass_through = profile_guard.is_none();
             if let Err(e) = backend_guard.process_inputs(should_pass_through, |trigger, _value| {
-                profile_guard
-                    .as_ref()
-                    .and_then(|p| p.layer.rb_map.get(&trigger).copied())
+                profile_guard.as_ref().and_then(|p| p.layer.rb_map.get(&trigger).copied()).filter(|&val| val != Key::Unknown)
             }) {
                 eprintln!("Backend Error! {e}");
             }
@@ -96,11 +96,12 @@ fn main() -> iced::Result {
                     cmd = rx_ui.next() => match cmd {
                         Some(cmd) => {
                             match cmd {
-                                UiCommand::UiReady => {
+                                UiCommand::UiReady(ui_state) => {
                                     let _ = tx_be_iced.unbounded_send(BackendEvent::DeviceUpdate(backend.get_device_name()));
                                     if let Some(fw) = backend.get_focused_window() {
                                         let _ = tx_be_iced.unbounded_send(BackendEvent::WindowFocusChanged(fw));
-                                    }                                   
+                                    }               
+                                    *test_profiles.lock().unwrap() = ui_state.profiles.clone();                    
                                     {
                                         let mut guard = backend.lock().unwrap();
                                         guard.grab_mouse();
@@ -128,6 +129,9 @@ fn main() -> iced::Result {
                                     }
                                     // TODO: Send error or ok message to ui.
                                 },
+                                UiCommand::Apply(ui_state) => {
+                                    *test_profiles.lock().unwrap() = ui_state.profiles.clone();
+                                },
                             }
                         },
                         None => break,
@@ -143,7 +147,7 @@ fn main() -> iced::Result {
                                     let _ = tx_be_iced.unbounded_send(BackendEvent::DeviceUpdate(device));
                                 },
                                 BackendEvent::WindowFocusChanged(window) => {
-                                    *current_profile.lock().unwrap() = test_profiles.iter().find(|p| p.window_class == window.class).cloned();
+                                    *current_profile.lock().unwrap() = test_profiles.lock().unwrap().iter().find(|p| p.enabled && p.window_class == window.class).cloned();
                                     let _ = tx_be_iced.unbounded_send(BackendEvent::WindowFocusChanged(window));
                                 },
                             }

@@ -6,8 +6,6 @@
  * ====================================================================
  */
 
-use std::collections::HashMap;
-
 use iced::Theme;
 use serde::{Deserialize, Serialize};
 

@@ -11,3 +11,12 @@ Will work more on it when I'm bored and there's no games to play.
 
 
 ![alt text](image.png)
+
+### Future TODO
+
+- Hi res wheel for apps that use hi res wheel.
+- Billion hours of refactoring
+- Keyboard sends
+- Cooldowns
+- So much more
+- etc

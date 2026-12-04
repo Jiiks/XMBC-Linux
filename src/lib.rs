@@ -12,11 +12,12 @@ mod macros;
 // TODO: MOVE THESE SHITS THEY DO NOT BELONG HERE
 #[derive(Debug)]
 pub enum UiCommand {
-    UiReady,
+    UiReady(UiState),
     StartJob(String),
     BackendEvent(BackendEvent),
     GetWindows(bool),
     Save(UiState),
+    Apply(UiState),
 }
 
 #[derive(Debug, Clone)]

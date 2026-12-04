@@ -104,7 +104,9 @@ impl App {
                 println!("Loading");
             }
             UiMessage::Loaded => {
-                let _ = self.tx.unbounded_send(UiCommand::UiReady);
+                let _ = self
+                    .tx
+                    .unbounded_send(UiCommand::UiReady(self.state.clone()));
                 // TODO: Windows should be preloaded
                 let _ = self.tx.unbounded_send(UiCommand::GetWindows(true));
             }
@@ -174,6 +176,7 @@ impl App {
             }
             UiMessage::Apply => {
                 self.state.update_mappings();
+                let _ = self.tx.unbounded_send(UiCommand::Apply(self.state.clone()));
             }
         }
 
