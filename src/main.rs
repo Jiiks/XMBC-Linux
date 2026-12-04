@@ -7,12 +7,14 @@
  */
 
 use enclose::enclose;
+use iced::widget::combo_box;
 use ron::ser::PrettyConfig;
 use ron::ser::to_string_pretty;
 use std::fs;
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::{collections::HashMap, thread, time::Duration};
+use xmbcl::Profile;
 use xmbcl::ui::UiState;
 
 use iced::futures::channel::mpsc::{self, UnboundedReceiver, UnboundedSender};
@@ -41,6 +43,26 @@ fn main() -> iced::Result {
     let mut rebinds = HashMap::new();
     rebinds.insert(Trigger::WheelUp, Key::A); // Test rebound wheel up -> A
 
+    let mut test_profile = Profile::new(
+        "kate".into(),
+        backend::XmbclWindow {
+            proc_name: "proc_name".into(),
+            pid: 0,
+            window: 0,
+            title: "kate".into(),
+            instance: "kate".into(),
+            class: "kate".into(),
+        },
+    );
+
+    test_profile.layer = xmbcl::Layer {
+        name: "test".into(),
+        rb_map: rebinds,
+        ..Default::default()
+    };
+
+    let test_profiles = vec![test_profile];
+
     // Main thread used for input hijacking and rebinding.
     thread::spawn(enclose! {(backend) move || {
         loop {
@@ -49,7 +71,14 @@ fn main() -> iced::Result {
             let mut guard = backend.lock().unwrap();
             if let Err(e) = guard.process_inputs(|trigger, value, win| {
                 println!("Check if rebound {trigger} - {value} For: {:?}", win);
-                rebinds.get(&trigger).copied()
+                if let Some(win) = win {
+                    // TODO: We should set the profile on window focus change instead
+                    if let Some(profile) = test_profiles.iter().find(|p| p.window_class == win.class) {
+                        return profile.layer.rb_map.get(&trigger).copied();
+                    }
+                }
+
+                None
             }){
                 eprintln!("Backend Error! {e}");
             }

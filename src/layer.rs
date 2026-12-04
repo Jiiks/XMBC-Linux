@@ -6,10 +6,16 @@
  * ====================================================================
  */
 
+use std::collections::HashMap;
+
 use iced::widget::combo_box;
 use serde::{Deserialize, Serialize};
 
-use crate::{Rebind, Remap, ui::RebindCombo};
+use crate::{
+    Rebind, Remap,
+    backend::{Key, Trigger},
+    ui::RebindCombo,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Layer {
@@ -18,6 +24,7 @@ pub struct Layer {
     pub rebind_combo_box: combo_box::State<Rebind>, // This is not even used but I think it's needed for the future
     pub rebinds: Vec<RebindCombo>,
     pub remaps: Vec<Remap>,
+    pub rb_map: HashMap<Trigger, Key>,
 }
 
 impl Default for Layer {
@@ -48,6 +55,7 @@ impl Default for Layer {
                 RebindCombo::new(),
             ],
             remaps: vec![],
+            rb_map: HashMap::new(),
         }
     }
 }
