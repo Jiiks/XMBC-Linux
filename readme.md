@@ -2,7 +2,7 @@ a very wip X-Mouse Button Control clone for linux.
 
 a rewrite of my old clone in rust.
 
-Currently only works with x11(well it doesn't work but it works once I push the code that works).
+Currently only works with x11 for remapping mouse buttons to other mouse buttons.
 
 Implementing other platforms is just implementing TBackEnd for it.
 
