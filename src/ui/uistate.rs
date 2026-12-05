@@ -9,7 +9,10 @@
 use iced::Theme;
 use serde::{Deserialize, Serialize};
 
-use crate::{Profile, backend::XmbclWindow};
+use crate::{
+    Profile,
+    backend::{Trigger, XmbclWindow},
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UiState {
@@ -21,6 +24,10 @@ pub struct UiState {
     pub device_name: Option<String>,
     #[serde(skip)]
     pub windows: Vec<XmbclWindow>,
+    #[serde(skip)]
+    pub simkey: Option<usize>,
+    #[serde(skip)]
+    pub simkey_trigger: Trigger,
 }
 
 impl Default for UiState {
@@ -31,6 +38,8 @@ impl Default for UiState {
             profiles: vec![],
             device_name: None,
             windows: vec![],
+            simkey: None,
+            simkey_trigger: Trigger::None,
         }
     }
 }

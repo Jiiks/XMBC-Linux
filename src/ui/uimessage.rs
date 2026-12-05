@@ -8,7 +8,10 @@
 
 use iced::Theme;
 
-use crate::{BackendEvent, Rebind, backend::XmbclWindow};
+use crate::{
+    BackendEvent, Rebind,
+    backend::{Key, Trigger, XmbclWindow},
+};
 
 #[derive(Debug, Clone)]
 pub enum ProfilesViewMessage {
@@ -22,6 +25,7 @@ pub enum LayersViewMessage {
     LayerNameChanged(String),
     LayerComboChanged(usize, Rebind),
     ClearCombo(usize),
+    KeyPressed(Key),
 }
 
 #[derive(Debug, Clone)]
@@ -52,4 +56,6 @@ pub enum UiMessage {
     RemoveSelectedProfile,
     Apply,
     Save,
+    KeyPressed(Key),
+    SimKey(Trigger, usize),
 }

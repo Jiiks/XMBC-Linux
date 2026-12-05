@@ -6,9 +6,10 @@
  * ====================================================================
  */
 
+use iced::widget::combo_box;
 use serde::{Deserialize, Serialize};
 
-use crate::{Layer, backend::XmbclWindow};
+use crate::{Layer, Rebind, backend::XmbclWindow};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Profile {
@@ -28,5 +29,22 @@ impl Profile {
         }
     }
 
-    pub fn post_load(&mut self) {}
+    // Create the combo states post load
+    pub fn post_load(&mut self) {
+        for rebind in &mut self.layer.rebinds {
+            rebind.state = combo_box::State::new(vec![
+                Rebind::LeftClick,
+                Rebind::RightClick,
+                Rebind::MiddleClick,
+                Rebind::ClickButton4,
+                Rebind::ClickButton5,
+                Rebind::MouseWheelTiltLeft,
+                Rebind::MouseWheelTiltRight,
+                Rebind::MouseWheelUp,
+                Rebind::MouseWheelDown,
+                Rebind::DoubleClick,
+                Rebind::SimKey,
+            ]);
+        }
+    }
 }

@@ -19,7 +19,7 @@ use iced::{
 };
 use tokio::sync::Mutex;
 
-use crate::backend::XmbclWindow;
+use crate::backend::{Key, XmbclWindow};
 use crate::ui::views::{EditProfileView, LayersView, NewProfileView, ProfilesView};
 use crate::{
     BackendEvent, UiCommand,
@@ -46,7 +46,7 @@ impl Default for Views {
             profiles_view: ProfilesView::default(),
             new_profile_view: NewProfileView::default(),
             edit_profile_view: EditProfileView {},
-            layers_view: LayersView {},
+            layers_view: LayersView::default(),
         }
     }
 }
@@ -191,12 +191,31 @@ impl App {
             UiMessage::EditProfileView(msg) => {
                 return self.views.edit_profile_view.update(msg);
             }
+            UiMessage::KeyPressed(key) => {
+                if let Some(index) = self.state.simkey {
+                    let t = self.state.simkey_trigger;
+                    if let Some(sp) = self.state.selected_ui_profile_mut() {
+                        *sp.layer.rb_map.get_mut(&t).unwrap() = key;
+                        sp.layer.rebinds.get_mut(index).unwrap().simkey = Some(key);
+                    }
+
+                    self.state.simkey = None;
+                }
+            }
+            UiMessage::SimKey(trigger, index) => {
+                self.state.simkey_trigger = trigger;
+                self.state.simkey = Some(index);
+            }
         }
 
         Task::none()
     }
 
     pub fn view(&self) -> Element<'_, UiMessage> {
+        if self.state.simkey.is_some() {
+            return text("SIMKEY").into();
+        }
+
         let right_pane = match self.right_pane {
             RightPaneView::Layers => responsive(|_size| {
                 if let Some(sp) = self.state.selected_ui_profile() {
@@ -260,8 +279,34 @@ impl App {
         }
     }
 
+    #[allow(unused)]
     pub fn subscription(&self) -> Subscription<UiMessage> {
-        Subscription::run_with(self.rx.clone(), listen_backend)
+        let keysub = iced::keyboard::listen().filter_map(|event| match event {
+            iced::keyboard::Event::KeyPressed {
+                key,
+                modified_key,
+                physical_key,
+                location,
+                modifiers,
+                text,
+                repeat,
+            } => {
+                println!("Iced Key: {key:?} - {physical_key:?}");
+                Some(UiMessage::KeyPressed(Key::from(physical_key)))
+            }
+            iced::keyboard::Event::KeyReleased {
+                key,
+                modified_key,
+                physical_key,
+                location,
+                modifiers,
+            } => Some(UiMessage::DebugConsumeEvent),
+            iced::keyboard::Event::ModifiersChanged(modifiers) => {
+                Some(UiMessage::DebugConsumeEvent)
+            }
+        });
+        let lb = Subscription::run_with(self.rx.clone(), listen_backend);
+        Subscription::batch([lb, keysub])
     }
 }
 

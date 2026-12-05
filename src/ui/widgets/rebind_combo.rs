@@ -21,6 +21,7 @@ pub struct RebindCombo {
     pub state: combo_box::State<Rebind>,
     pub selected: Option<Rebind>,
     pub trigger: Trigger,
+    pub simkey: Option<Key>,
 }
 
 impl Default for RebindCombo {
@@ -37,9 +38,11 @@ impl Default for RebindCombo {
                 Rebind::MouseWheelUp,
                 Rebind::MouseWheelDown,
                 Rebind::DoubleClick,
+                Rebind::SimKey,
             ]),
             selected: None,
             trigger: Trigger::None,
+            simkey: None,
         }
     }
 }
@@ -58,9 +61,11 @@ impl RebindCombo {
                 Rebind::MouseWheelUp,
                 Rebind::MouseWheelDown,
                 Rebind::DoubleClick,
+                Rebind::SimKey,
             ]),
             selected: None,
             trigger,
+            simkey: None,
         }
     }
 
@@ -79,7 +84,11 @@ impl RebindCombo {
 
     pub fn to_trigger_rebind(&self) -> (Trigger, Key) {
         if let Some(rb) = self.selected {
-            (self.trigger, rb.to_key())
+            if let Some(sk) = self.simkey {
+                (self.trigger, sk)
+            } else {
+                (self.trigger, rb.to_key())
+            }
         } else {
             (self.trigger, Key::Unknown)
         }

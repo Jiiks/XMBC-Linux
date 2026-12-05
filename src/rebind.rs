@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::backend::Key;
 
-#[derive(Default, Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Default, Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub enum Rebind {
     #[default]
     NoChange,
@@ -24,6 +24,7 @@ pub enum Rebind {
     MouseWheelUp,
     MouseWheelDown,
     DoubleClick,
+    SimKey,
 }
 
 impl Rebind {
@@ -40,6 +41,7 @@ impl Rebind {
             Rebind::MouseWheelUp => Key::MouseWheelUp,
             Rebind::MouseWheelDown => Key::MouseWheelDown,
             Rebind::DoubleClick => Key::MouseLeft, // TODO: Double click
+            Rebind::SimKey => Key::Sim,
         }
     }
 }
@@ -58,6 +60,7 @@ impl std::fmt::Display for Rebind {
             Rebind::MouseWheelUp => "Mouse Wheel Up",
             Rebind::MouseWheelDown => "Mouse Wheel Down",
             Rebind::DoubleClick => "Double Click",
+            Rebind::SimKey => "Simulated Key",
         })
     }
 }

@@ -7,19 +7,27 @@
  */
 
 use iced::{
-    Element, Length,
+    Element, Length, alignment,
     widget::{Column, button, column, combo_box, container, row, space, text, text_input},
 };
 
 use crate::{
-    Layer,
+    Layer, Rebind,
     ui::{
         uimessage::{LayersViewMessage, UiMessage},
         uistate::UiState,
     },
 };
 
-pub struct LayersView {}
+pub struct LayersView {
+    simkey: bool,
+}
+
+impl Default for LayersView {
+    fn default() -> Self {
+        Self { simkey: false }
+    }
+}
 
 impl LayersView {
     pub fn update(&mut self, msg: LayersViewMessage, state: &mut UiState) -> iced::Task<UiMessage> {
@@ -35,6 +43,12 @@ impl LayersView {
                     .and_then(|p| p.layer.rebinds.get_mut(index))
                 {
                     rbc.selected = Some(rebind);
+                    if rebind == Rebind::SimKey {
+                        self.simkey = true;
+                        return iced::Task::done(UiMessage::SimKey(rbc.trigger, index));
+                    } else {
+                        rbc.simkey = None;
+                    }
                 }
             }
             LayersViewMessage::ClearCombo(index) => {
@@ -43,6 +57,11 @@ impl LayersView {
                     .and_then(|p| p.layer.rebinds.get_mut(index))
                 {
                     rbc.selected = None;
+                }
+            }
+            LayersViewMessage::KeyPressed(_key) => {
+                if self.simkey {
+                    self.simkey = false;
                 }
             }
         }
@@ -91,8 +110,13 @@ impl LayersView {
                         index, value
                     )),
                 )
-                .size(16)
+                .size(16),
             ];
+
+            if let Some(sk) = combo.simkey {
+                item_row = item_row
+                    .push(container(text(sk.to_string()).size(16).center()).padding([4, 6]));
+            }
 
             if combo.selected.is_some() {
                 item_row = item_row.push(
