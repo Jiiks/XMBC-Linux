@@ -20,7 +20,7 @@ use iced::{
 use tokio::sync::Mutex;
 
 use crate::backend::XmbclWindow;
-use crate::ui::views::{LayersView, NewProfileView, ProfilesView};
+use crate::ui::views::{EditProfileView, LayersView, NewProfileView, ProfilesView};
 use crate::{
     BackendEvent, UiCommand,
     ui::{
@@ -35,6 +35,7 @@ struct Views {
     menubar: MenuBar,
     profiles_view: ProfilesView,
     new_profile_view: NewProfileView,
+    edit_profile_view: EditProfileView,
     layers_view: LayersView,
 }
 
@@ -44,6 +45,7 @@ impl Default for Views {
             menubar: MenuBar::new(),
             profiles_view: ProfilesView::default(),
             new_profile_view: NewProfileView::default(),
+            edit_profile_view: EditProfileView {},
             layers_view: LayersView {},
         }
     }
@@ -60,6 +62,7 @@ impl Hash for RxHandle {
 enum RightPaneView {
     Layers,
     NewProfile,
+    EditProfile,
 }
 
 pub struct App {
@@ -154,6 +157,13 @@ impl App {
                     self.right_pane = RightPaneView::Layers;
                 }
             }
+            UiMessage::ShowEditProfileDialog(show, _index) => {
+                if show {
+                    self.right_pane = RightPaneView::EditProfile;
+                } else {
+                    self.right_pane = RightPaneView::Layers;
+                }
+            }
             UiMessage::NewProfileView(msg) => {
                 return self.views.new_profile_view.update(msg, &mut self.state);
             }
@@ -177,6 +187,9 @@ impl App {
             UiMessage::Apply => {
                 self.state.update_mappings();
                 let _ = self.tx.unbounded_send(UiCommand::Apply(self.state.clone()));
+            }
+            UiMessage::EditProfileView(msg) => {
+                return self.views.edit_profile_view.update(msg);
             }
         }
 
@@ -202,6 +215,11 @@ impl App {
             RightPaneView::NewProfile => {
                 responsive(|size| self.views.new_profile_view.view(size, &self.state.windows))
             }
+            RightPaneView::EditProfile => responsive(|_size| {
+                self.views
+                    .edit_profile_view
+                    .view(self.state.selected_ui_profile())
+            }),
         };
 
         let mid_row = row![

@@ -14,6 +14,7 @@ use crate::{BackendEvent, Rebind, backend::XmbclWindow};
 pub enum ProfilesViewMessage {
     CheckboxToggle(usize, bool),
     SelectProfile(usize),
+    EditProfile(usize),
 }
 
 #[derive(Debug, Clone)]
@@ -30,6 +31,11 @@ pub enum NewProfileViewMessage {
 }
 
 #[derive(Debug, Clone)]
+pub enum EditProfileViewMessage {
+    test,
+}
+
+#[derive(Debug, Clone)]
 pub enum UiMessage {
     Loading,
     Loaded,
@@ -41,7 +47,9 @@ pub enum UiMessage {
     ProfileList(ProfilesViewMessage),
     LayersView(LayersViewMessage),
     NewProfileView(NewProfileViewMessage),
+    EditProfileView(EditProfileViewMessage),
     ShowNewProfileDialog(bool),
+    ShowEditProfileDialog(bool, usize),
     CreateProfile(String, Option<XmbclWindow>),
     RemoveSelectedProfile,
     Apply,

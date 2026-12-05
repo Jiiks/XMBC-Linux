@@ -12,6 +12,7 @@ use iced::{
 };
 
 use crate::{
+    Profile,
     backend::XmbclWindow,
     ui::{
         SpacedRule, UiState,

@@ -8,7 +8,9 @@
 
 use iced::{
     Color, Element, Length, Theme,
-    widget::{Column, button, checkbox, column, container, row, scrollable, space, text},
+    widget::{
+        Column, button, checkbox, column, container, mouse_area, row, scrollable, space, text,
+    },
 };
 
 use crate::{
@@ -76,6 +78,7 @@ impl ProfilesView {
             ProfilesViewMessage::SelectProfile(index) => {
                 state.select_profile(index);
             }
+            ProfilesViewMessage::EditProfile(index) => println!("Edit Profile {index}"),
         }
         iced::Task::none()
     }
@@ -94,16 +97,22 @@ impl ProfilesView {
                 UiMessage::ProfileList(ProfilesViewMessage::CheckboxToggle(index, value))
             }),
             space().width(5),
-            text(format!("{}{}", profile.name, tern!(active ? "*" : "")))
+            text(format!("{}{}", profile.name, tern!(active ? "*" : ""))).width(Length::Fill)
         ];
 
-        let fake_btn = button(profile_row)
-            .style(move |theme: &Theme, status: button::Status| selectable_row.style(theme, status))
-            .width(Length::Fill)
-            .padding(3)
-            .on_press(UiMessage::ProfileList(ProfilesViewMessage::SelectProfile(
-                index,
-            )));
+        let fake_btn = button(
+            mouse_area(profile_row)
+                .on_double_click(UiMessage::ShowEditProfileDialog(true, index))
+                .on_press(UiMessage::ProfileList(ProfilesViewMessage::SelectProfile(
+                    index,
+                ))),
+        )
+        .style(move |theme: &Theme, status: button::Status| selectable_row.style(theme, status))
+        .width(Length::Fill)
+        .padding(3)
+        .on_press(UiMessage::ProfileList(ProfilesViewMessage::SelectProfile(
+            index,
+        )));
 
         fake_btn.into()
     }

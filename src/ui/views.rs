@@ -20,3 +20,6 @@ pub use layersview::LayersView;
 
 mod newprofileview;
 pub use newprofileview::NewProfileView;
+
+mod editprofileview;
+pub use editprofileview::EditProfileView;
