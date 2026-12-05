@@ -17,17 +17,32 @@ use crate::{
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RebindCombo {
-    #[serde(skip)] // FIXME: FIX IT
-    pub state: combo_box::State<Rebind>, // How is this loaded?
+    #[serde(skip)]
+    pub state: combo_box::State<Rebind>,
     pub selected: Option<Rebind>,
     pub trigger: Trigger,
 }
 
-//impl Default for RebindCombo {
-//    fn default() -> Self {
-//        Self::new()
-//    }
-//}
+impl Default for RebindCombo {
+    fn default() -> Self {
+        Self {
+            state: combo_box::State::new(vec![
+                Rebind::LeftClick,
+                Rebind::RightClick,
+                Rebind::MiddleClick,
+                Rebind::ClickButton4,
+                Rebind::ClickButton5,
+                Rebind::MouseWheelTiltLeft,
+                Rebind::MouseWheelTiltRight,
+                Rebind::MouseWheelUp,
+                Rebind::MouseWheelDown,
+                Rebind::DoubleClick,
+            ]),
+            selected: None,
+            trigger: Trigger::None,
+        }
+    }
+}
 
 impl RebindCombo {
     pub fn new(trigger: Trigger) -> Self {

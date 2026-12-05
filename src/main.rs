@@ -162,7 +162,10 @@ fn main() -> iced::Result {
     // For testing just load a relative state file.
     let loaded_state: Option<UiState> = match fs::read_to_string("state.ron") {
         Ok(contents) => match ron::from_str::<UiState>(&contents) {
-            Ok(state) => {
+            Ok(mut state) => {
+                for profile in &mut state.profiles {
+                    profile.post_load();
+                }
                 println!("Successfully loaded state!");
                 Some(state)
             }

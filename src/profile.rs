@@ -27,4 +27,6 @@ impl Profile {
             layer: Layer::default(),
         }
     }
+
+    pub fn post_load(&mut self) {}
 }

@@ -102,19 +102,6 @@ impl LayersView {
             }
 
             col_right = col_right.push(item_row);
-
-            // TODO: Delete old ref code
-            //col_right = col_right.push(
-            //    combo_box(
-            //        &combo.state,
-            //        "** No Change **",
-            //        combo.selected.as_ref(),
-            //        move |value| {
-            //            UiMessage::LayersView(LayersViewMessage::LayerComboChanged(index, value))
-            //        },
-            //    )
-            //    .size(16),
-            //);
         }
 
         container(row![col_left, space().width(20), col_right])

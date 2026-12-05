@@ -31,9 +31,7 @@ pub enum NewProfileViewMessage {
 }
 
 #[derive(Debug, Clone)]
-pub enum EditProfileViewMessage {
-    test,
-}
+pub enum EditProfileViewMessage {}
 
 #[derive(Debug, Clone)]
 pub enum UiMessage {

@@ -16,7 +16,8 @@ pub enum Trigger {
     WheelUp,
     WheelDown,
     WheelLeft,
-    WheelRight
+    WheelRight,
+    None
 }
 
 #[rustfmt::skip]

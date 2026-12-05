@@ -36,7 +36,7 @@ impl EditProfileView {
         }
     }
 
-    pub fn update(&mut self, msg: EditProfileViewMessage) -> iced::Task<UiMessage> {
+    pub fn update(&mut self, _msg: EditProfileViewMessage) -> iced::Task<UiMessage> {
         iced::Task::none()
     }
 }

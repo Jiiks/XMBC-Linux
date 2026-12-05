@@ -143,6 +143,9 @@ impl TBackEnd for BackEnd {
                             InputEvent::new(EventType::KEY.0, code, 0),
                         ])?;
                     }
+                    _ => {
+                        println!("Unknown Trigger");
+                    }
                 }
                 continue;
             }
