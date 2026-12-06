@@ -7,26 +7,68 @@
  */
 
 use enclose::enclose;
-use ron::ser::PrettyConfig;
-use ron::ser::to_string_pretty;
-use std::fs;
-use std::sync::Arc;
-use std::sync::Mutex;
-use std::{collections::HashMap, thread, time::Duration};
+use iced::{
+    Element, Length, Size, Theme,
+    futures::{
+        channel::mpsc::{self, UnboundedReceiver, UnboundedSender},
+        prelude::stream::StreamExt,
+    },
+    widget::{column as col, container, rule, scrollable, space, text},
+};
+use ron::ser::{PrettyConfig, to_string_pretty};
+use std::{
+    collections::HashMap,
+    fs,
+    io::ErrorKind,
+    sync::{Arc, Mutex},
+    thread,
+    time::Duration,
+};
 use tokio::select;
-use xmbcl::Profile;
-use xmbcl::ui::UiState;
+use xmbcl::{Profile, ui::UiState};
 
-use iced::futures::channel::mpsc::{self, UnboundedReceiver, UnboundedSender};
-use iced::futures::prelude::stream::StreamExt;
 use xmbcl::{
     BackendEvent, UiCommand,
     backend::{self, Key, TBackEnd, Trigger},
     ui::bootstrap,
 };
 
+fn init_error(msg: &str, err: &str) -> iced::Result {
+    let state = (msg.to_owned(), err.to_owned());
+
+    fn update(_state: &mut (String, String), _msg: ()) {}
+
+    fn view(state: &(String, String)) -> Element<'_, ()> {
+        col![
+            text("Error: ").width(Length::Fill).center(),
+            space().height(2),
+            rule::horizontal(2),
+            space().height(2),
+            scrollable(container(iced_selection::text(&state.1).size(12)).padding(4))
+                .width(Length::Fill)
+                .height(Length::Fill),
+        ]
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .padding(2)
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .into()
+    }
+
+    iced::application(move || state.clone(), update, view)
+        .title(|state: &(String, String)| format!("XMBC-L - {}", state.0))
+        .theme(Theme::Dark)
+        .window_size(Size::new(400.0, 200.0))
+        .resizable(false)
+        .centered()
+        .run()
+}
 fn main() -> iced::Result {
-    let rt = tokio::runtime::Runtime::new().expect("Failed to create Tokio runtime"); // Why would this fail?
+    let rt = match tokio::runtime::Runtime::new() {
+        Ok(rt) => rt,
+        Err(e) => return init_error("Failed to create tokio runtime", &format!("{e}")),
+    };
     // Might need broadcast in the future. Fun!. Hopefully not.
     let (tx_ui, rx_ui): (UnboundedSender<UiCommand>, UnboundedReceiver<UiCommand>) =
         mpsc::unbounded();
@@ -40,9 +82,10 @@ fn main() -> iced::Result {
     ) = mpsc::unbounded();
 
     // TODO: Backend failure should display an error message for the user probably.
-    let backend = Arc::new(Mutex::new(
-        backend::BackEnd::new(tx_be.clone()).expect("Failed to initialize backend!"),
-    ));
+    let backend = Arc::new(Mutex::new(match backend::BackEnd::new(tx_be.clone()) {
+        Ok(be) => be,
+        Err(e) => return init_error("Failed to create backend", &format!("{e:#}")),
+    }));
 
     let mut rebinds = HashMap::new();
     rebinds.insert(Trigger::WheelUp, Key::A); // Test rebound wheel up -> A
@@ -68,7 +111,6 @@ fn main() -> iced::Result {
     //let test_profiles = [test_profile];
     let test_profiles: Arc<Mutex<Vec<Profile>>> = Arc::new(Mutex::new(vec![test_profile]));
     let current_profile: Arc<Mutex<Option<Profile>>> = Arc::new(Mutex::new(None));
-
 
     // Main thread used for input hijacking and rebinding.
     thread::spawn(enclose! {(backend, current_profile) move || {
@@ -100,8 +142,8 @@ fn main() -> iced::Result {
                                     let _ = tx_be_iced.unbounded_send(BackendEvent::DeviceUpdate(backend.get_device_name()));
                                     if let Some(fw) = backend.get_focused_window() {
                                         let _ = tx_be_iced.unbounded_send(BackendEvent::WindowFocusChanged(fw));
-                                    }               
-                                    *test_profiles.lock().unwrap() = ui_state.profiles.clone();                    
+                                    }
+                                    *test_profiles.lock().unwrap() = ui_state.profiles.clone();
                                     {
                                         let mut guard = backend.lock().unwrap();
                                         guard.grab_mouse();
@@ -116,11 +158,11 @@ fn main() -> iced::Result {
                                 //TODO: Save an actual config file instead of just the ui state.
                                 UiCommand::Save(uistate) => {
                                     let config = PrettyConfig::default();
-                                
+
                                     match to_string_pretty(&uistate, config) {
                                         Ok(ron_string) => {
                                             //println!("Saving config:\n{}", ron_string);
-                                        
+
                                             if let Err(e) = fs::write("state.ron", ron_string) {
                                                 eprintln!("Failed to write config: {}", e);
                                             }
@@ -170,13 +212,15 @@ fn main() -> iced::Result {
                 Some(state)
             }
             Err(e) => {
-                eprintln!("RON parse error: {e}");
-                None
+                return init_error("Failed to parse config", &format!("{e}"));
             }
         },
         Err(e) => {
-            eprintln!("File read error: {e}");
-            None
+            if e.kind() == ErrorKind::NotFound {
+                None
+            } else {
+                return init_error("IO Error", &format!("{e}"));
+            }
         }
     };
 

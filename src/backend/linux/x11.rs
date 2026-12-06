@@ -288,10 +288,13 @@ fn get_physical_mouse() -> anyhow::Result<Device> {
 
                          */
 
-            let fd = OpenOptions::new()
-                .read(true)
-                //.custom_flags(libc::O_NONBLOCK)
-                .open(dev_node);
+            let fd = anyhow::Context::with_context(
+                OpenOptions::new()
+                    .read(true)
+                    //.custom_flags(libc::O_NONBLOCK)
+                    .open(dev_node),
+                || format!("Failed to open '{}'", dev_node.display()),
+            );
 
             match fd {
                 Ok(fd) => {
@@ -312,12 +315,14 @@ fn get_physical_mouse() -> anyhow::Result<Device> {
                             }
                         }
                         Err(e) => {
-                            println!("Evdev error {:?} - {:?}", dev_node, e);
+                            eprintln!("Evdev error {:?} - {:?}", dev_node, e);
+                            anyhow::bail!(e);
                         }
                     }
                 }
                 Err(e) => {
-                    println!("ERROR {}", e);
+                    eprintln!("ERROR {}", e);
+                    anyhow::bail!(e);
                 }
             }
         }

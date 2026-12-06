@@ -7,7 +7,7 @@
  */
 
 use iced::{
-    Element, Length, alignment,
+    Element, Length,
     widget::{Column, button, column, combo_box, container, row, space, text, text_input},
 };
 
@@ -19,14 +19,9 @@ use crate::{
     },
 };
 
+#[derive(Default)]
 pub struct LayersView {
     simkey: bool,
-}
-
-impl Default for LayersView {
-    fn default() -> Self {
-        Self { simkey: false }
-    }
 }
 
 impl LayersView {

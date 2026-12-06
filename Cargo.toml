@@ -14,7 +14,7 @@ ultra-verbose = []
 
 [dependencies]
 tokio = { version = "1", features = ["time", "macros", "rt-multi-thread", "sync"] }
-iced = { version = "0.14.0", features = ["tokio", "image", "sipper"] }
+iced = { version = "0.14.0", features = ["tokio", "image", "sipper", "advanced"] }
 iced_aw = { version = "0.13.0", features = ["full"]}
 x11rb = "0.13.2"
 anyhow = "1.0.102"
@@ -33,3 +33,4 @@ cfg-if = "1.0.5"
 console = "0.16.6"
 enclose = "1.2.1"
 delegate = "0.13.5"
+iced_selection = "0.5.0"
