@@ -25,7 +25,7 @@ use std::{
     time::Duration,
 };
 use tokio::select;
-use xmbcl::{Profile, ui::UiState};
+use xmbcl::{Profile, config, ui::UiState};
 
 use xmbcl::{
     BackendEvent, UiCommand,
@@ -51,8 +51,6 @@ fn init_error(msg: &str, err: &str) -> iced::Result {
         .width(Length::Fill)
         .height(Length::Fill)
         .padding(2)
-        .width(Length::Fill)
-        .height(Length::Fill)
         .into()
     }
 
@@ -81,7 +79,6 @@ fn main() -> iced::Result {
         UnboundedReceiver<BackendEvent>,
     ) = mpsc::unbounded();
 
-    // TODO: Backend failure should display an error message for the user probably.
     let backend = Arc::new(Mutex::new(match backend::BackEnd::new(tx_be.clone()) {
         Ok(be) => be,
         Err(e) => return init_error("Failed to create backend", &format!("{e:#}")),
@@ -129,7 +126,7 @@ fn main() -> iced::Result {
     }});
 
     // Thread used for comms.
-    rt.spawn(enclose! {(mut backend, current_profile) async move {
+    rt.spawn(enclose! {(mut backend, current_profile, test_profiles) async move {
             let mut rx_ui = rx_ui.fuse();
             let mut rx_be = rx_be.fuse();
 
@@ -173,6 +170,13 @@ fn main() -> iced::Result {
                                 },
                                 UiCommand::Apply(ui_state) => {
                                     *test_profiles.lock().unwrap() = ui_state.profiles.clone();
+                                },
+                                UiCommand::OpenGithub => {
+                                    let guard = backend.lock().unwrap();
+                                    match guard.open_url(config::GIT) {
+                                        Ok(_) => {},
+                                        Err(e) => eprintln!("{e:#}")
+                                    }
                                 },
                             }
                         },

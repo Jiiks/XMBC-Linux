@@ -41,6 +41,7 @@ pub enum EditProfileViewMessage {}
 pub enum UiMessage {
     Loading,
     Loaded,
+    About,
     SelectTheme(Theme),
     GetWindows(bool),
     WindowsLoaded(Vec<XmbclWindow>),

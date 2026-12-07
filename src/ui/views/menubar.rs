@@ -55,13 +55,12 @@ impl MenuBar {
                 button(text("File").width(60).center()).on_press(UiMessage::DebugConsumeEvent),
                 {
                     Menu::new(menu_items!(
-                        (button("Save")
+                        (button(text("Save").width(Length::Fill).center())
                             .style(button::subtle)
                             .width(Length::Fill)
-                            .on_press(UiMessage::Save)),
-                        (text("Test Spacing"))
+                            .on_press(UiMessage::Save))
                     ))
-                    .width(Length::Shrink)
+                    .width(100)
                     .offset(10.0)
                     .spacing(10)
                 }
@@ -69,18 +68,19 @@ impl MenuBar {
             (
                 button(text("Edit").width(60).center()).on_press(UiMessage::DebugConsumeEvent),
                 {
-                    Menu::new(menu_items!(
-                        (text("Theme").center().width(Length::Fill), {
-                            self.theme_menu(ct)
-                        }),
-                        (text("Test Spacing"))
-                    ))
-                    .width(Length::Shrink)
+                    Menu::new(menu_items!((
+                        button(text("Theme").width(Length::Fill).center())
+                            .style(button::subtle)
+                            .width(Length::Fill)
+                            .on_press(UiMessage::DebugConsumeEvent),
+                        { self.theme_menu(ct) }
+                    )))
+                    .width(100)
                     .offset(10.0)
                     .spacing(10)
                 }
             ),
-            (text("About").width(60).center())
+            (button(text("About").width(60).center()).on_press(UiMessage::About))
         )
         .draw_path(menu::DrawPath::Backdrop)
         .style(|theme: &iced::Theme, status: Status| {

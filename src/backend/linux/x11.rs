@@ -11,6 +11,7 @@ use crate::{
     backend::{TBackEnd, TWindowing, Trigger, XmbclWindow, linux::x11::windowing::Windowing},
 };
 use delegate::delegate;
+use enclose::enclose;
 use evdev::{
     AttributeSet, Device, EventType, InputEvent, KeyCode, RelativeAxisCode, uinput::VirtualDevice,
 };
@@ -18,6 +19,7 @@ use iced::futures::channel::mpsc::UnboundedSender;
 use libudev::{Context, Enumerator};
 use std::sync::Mutex;
 use std::{error::Error, fmt, fs::OpenOptions, os::unix::prelude::OwnedFd, sync::Arc};
+use users::os::unix::UserExt;
 
 mod key_translation;
 mod windowing;
@@ -56,10 +58,11 @@ impl BackEnd {
             tx: tx.clone(),
         };
 
-        s.windowing.on_window_focus_changed(move |window| {
-            println!("Focus Changed? {window:?}");
-            let _ = tx.unbounded_send(BackendEvent::WindowFocusChanged(window));
-        });
+        s.windowing
+            .on_window_focus_changed(enclose! {(tx) move |window| {
+                println!("Focus Changed? {window:?}");
+                let _ = tx.unbounded_send(BackendEvent::WindowFocusChanged(window));
+            }});
 
         vprintln!("Mouse: {}, VKBD: {:?}, VMOU: {:?}", s.mouse, s.vkbd, s.vmou);
 
@@ -165,6 +168,10 @@ impl TBackEnd for BackEnd {
         self.mouse.name().unwrap_or("Unknown").into()
     }
 
+    //fn get_device_name(&self) -> String {
+    //    self.mouse.name().map_or_else(|_| "Unknown".to_string())
+    //}
+
     fn get_focused_window(&mut self) -> Option<XmbclWindow> {
         self.windowing.get_active_window()
     }
@@ -173,6 +180,35 @@ impl TBackEnd for BackEnd {
     fn get_focused_window_cached(&mut self) -> Option<XmbclWindow> {
         let guard = self.windowing.active_window.lock().unwrap();
         guard.clone()
+    }
+
+    fn open_url(&self, url: &str) -> anyhow::Result<()> {
+        use std::os::unix::process::CommandExt;
+
+        let mut cmd = std::process::Command::new("xdg-open");
+        cmd.arg(url);
+
+        // Drop to user if sudo
+        if let (Ok(uid_str), Ok(gid_str)) = (std::env::var("SUDO_UID"), std::env::var("SUDO_GID"))
+            && let (Ok(uid), Ok(gid)) = (uid_str.parse::<u32>(), gid_str.parse::<u32>())
+        {
+            cmd.uid(uid).gid(gid);
+
+            if let Ok(sudo_user) = std::env::var("SUDO_USER")
+                && let Some(user) = users::get_user_by_name(&sudo_user)
+            {
+                cmd.env("HOME", user.home_dir());
+            }
+
+            let xdg_runtime_dir = format!("/run/user/{uid}");
+            if std::path::Path::new(&xdg_runtime_dir).exists() {
+                cmd.env("XDG_RUNTIME_DIR", xdg_runtime_dir);
+            }
+        }
+
+        cmd.spawn()?;
+
+        Ok(())
     }
 }
 
@@ -188,6 +224,7 @@ impl TBackEnd for Arc<Mutex<BackEnd>> {
                 F: Fn(crate::backend::Trigger, i32) -> Option<crate::backend::Key>;
             fn get_focused_window(&mut self) -> Option<XmbclWindow>;
             fn get_focused_window_cached(&mut self) -> Option<XmbclWindow>;
+            fn open_url(&self, url: &str) -> anyhow::Result<()>;
         }
     }
 }

@@ -206,6 +206,9 @@ impl App {
                 self.state.simkey_trigger = trigger;
                 self.state.simkey = Some(index);
             }
+            UiMessage::About => {
+                let _ = self.tx.unbounded_send(UiCommand::OpenGithub);
+            }
         }
 
         Task::none()

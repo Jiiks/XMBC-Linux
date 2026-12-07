@@ -11,7 +11,7 @@ use iced_futures::core::window;
 use std::sync::Mutex;
 
 use crate::{
-    BackendEvent, UiCommand,
+    BackendEvent, UiCommand, config,
     ui::{UiState, app::App, uimessage::UiMessage},
 };
 
@@ -21,13 +21,13 @@ pub fn bootstrap(
     ui_state: Option<UiState>,
 ) -> Application<impl Program<Message = UiMessage, Theme = Theme>> {
     let settings = iced::Settings {
-        id: Some("XMBCL::ID".into()),
+        id: Some(config::OWN_WINDOW_CLASS.into()),
         ..Default::default()
     };
 
     let win_settings = window::Settings {
         platform_specific: window::settings::PlatformSpecific {
-            application_id: "XMBCL::SELF".into(),
+            application_id: config::OWN_WINDOW_CLASS.into(),
             ..Default::default()
         },
         ..Default::default()
@@ -48,7 +48,7 @@ pub fn bootstrap(
         App::view,
     )
     .subscription(App::subscription)
-    .title("XMBC-L")
+    .title(config::XMBCL_WINDOW_TITLE)
     .theme(App::theme)
     .settings(settings)
     .window(win_settings)

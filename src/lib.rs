@@ -18,6 +18,7 @@ pub enum UiCommand {
     GetWindows(bool),
     Save(UiState),
     Apply(UiState),
+    OpenGithub,
 }
 
 #[derive(Debug, Clone)]
@@ -40,5 +41,6 @@ pub mod remap;
 pub use remap::Remap;
 pub mod helpers;
 pub use helpers::*;
+pub mod config;
 
 use crate::{backend::XmbclWindow, ui::UiState};

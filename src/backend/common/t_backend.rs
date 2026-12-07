@@ -21,4 +21,5 @@ pub trait TBackEnd {
     fn list_windows(&mut self, refresh: bool) -> anyhow::Result<Vec<XmbclWindow>>;
     fn get_focused_window(&mut self) -> Option<XmbclWindow>;
     fn get_focused_window_cached(&mut self) -> Option<XmbclWindow>;
+    fn open_url(&self, url: &str) -> anyhow::Result<()>;
 }
