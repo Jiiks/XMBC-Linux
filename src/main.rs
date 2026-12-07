@@ -25,7 +25,11 @@ use std::{
     time::Duration,
 };
 use tokio::select;
-use xmbcl::{Profile, config, ui::UiState};
+use xmbcl::{
+    Profile,
+    config::{self, user_config},
+    ui::UiState,
+};
 
 use xmbcl::{
     BackendEvent, UiCommand,
@@ -63,9 +67,14 @@ fn init_error(msg: &str, err: &str) -> iced::Result {
         .run()
 }
 fn main() -> iced::Result {
+    let cfg = match user_config::UserConfig::load_or_default() {
+        Ok(cfg) => cfg,
+        Err(e) => return init_error("Failed to load config", &format!("{e:#}")),
+    };
+
     let rt = match tokio::runtime::Runtime::new() {
         Ok(rt) => rt,
-        Err(e) => return init_error("Failed to create tokio runtime", &format!("{e}")),
+        Err(e) => return init_error("Failed to create tokio runtime", &format!("{e:#}")),
     };
     // Might need broadcast in the future. Fun!. Hopefully not.
     let (tx_ui, rx_ui): (UnboundedSender<UiCommand>, UnboundedReceiver<UiCommand>) =
@@ -158,9 +167,7 @@ fn main() -> iced::Result {
 
                                     match to_string_pretty(&uistate, config) {
                                         Ok(ron_string) => {
-                                            //println!("Saving config:\n{}", ron_string);
-
-                                            if let Err(e) = fs::write("state.ron", ron_string) {
+                                            if let Err(e) = fs::write("xmbcl_state.ron", ron_string) {
                                                 eprintln!("Failed to write config: {}", e);
                                             }
                                         }
@@ -206,7 +213,7 @@ fn main() -> iced::Result {
         }});
 
     // For testing just load a relative state file.
-    let loaded_state: Option<UiState> = match fs::read_to_string("state.ron") {
+    let loaded_state: Option<UiState> = match fs::read_to_string("xmbcl_state.ron") {
         Ok(contents) => match ron::from_str::<UiState>(&contents) {
             Ok(mut state) => {
                 for profile in &mut state.profiles {
@@ -216,7 +223,7 @@ fn main() -> iced::Result {
                 Some(state)
             }
             Err(e) => {
-                return init_error("Failed to parse config", &format!("{e}"));
+                return init_error("Failed to parse state", &format!("{e}"));
             }
         },
         Err(e) => {
@@ -229,5 +236,5 @@ fn main() -> iced::Result {
     };
 
     // If all goes well we should get an ui.
-    bootstrap(tx_ui, rx_be_iced, loaded_state).run()
+    bootstrap(tx_ui, rx_be_iced, loaded_state, cfg.clone()).run()
 }

@@ -11,7 +11,8 @@ use iced_futures::core::window;
 use std::sync::Mutex;
 
 use crate::{
-    BackendEvent, UiCommand, config,
+    BackendEvent, UiCommand,
+    config::{self, user_config},
     ui::{UiState, app::App, uimessage::UiMessage},
 };
 
@@ -19,6 +20,7 @@ pub fn bootstrap(
     tx: mpsc::UnboundedSender<UiCommand>,
     rx: mpsc::UnboundedReceiver<BackendEvent>,
     ui_state: Option<UiState>,
+    cfg: user_config::UserConfig,
 ) -> Application<impl Program<Message = UiMessage, Theme = Theme>> {
     let settings = iced::Settings {
         id: Some(config::OWN_WINDOW_CLASS.into()),
@@ -30,6 +32,8 @@ pub fn bootstrap(
             application_id: config::OWN_WINDOW_CLASS.into(),
             ..Default::default()
         },
+        position: cfg.window_pos.into(),
+        size: cfg.window_size.into(),
         ..Default::default()
     };
 
